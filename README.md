@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 💍 ქორწილის დამგეგმავი
 
-## Getting Started
+Wedy.ge-ს ფლოუზე დაფუძნებული, მხოლოდ ქორწილზე ორიენტირებული პლატფორმა + **Telegram** შეტყობინებები სტუმრებისთვის.
+ამოღებულია: ნათლობა/დაბადების დღე, მომწოდებლების კატალოგი, ფასიანი პაკეტები — ყველა ფუნქცია ყველასთვის ჩართულია.
 
-First, run the development server:
+## ფუნქციები
+| მოდული | რას აკეთებს |
+|---|---|
+| სტუმრები | დამატება სათითაოდ / სიის ჩასმით (`სახელი +2`) / CSV იმპორტი; ჯგუფები, მხარე, თანმხლებები, „ოჯახით“; ფილტრები; CSV ექსპორტი |
+| RSVP | პერსონალური ბმული (`?g=`) + საჯარო ფორმა; ბოლო ვადა; საბოლოო პასუხის შემდეგ იკეტება (🔒 დაფიდან იხსნება); „ვერ მოდის“ ათავისუფლებს მაგიდას |
+| ონლაინ მოსაწვევი | კონვერტი/ჭიშკარი შესვლის ეფექტით, სტუმრის სახელი და მაგიდა კონვერტზე, countdown, ისტორია, განრიგი, რუკა/მარშრუტი, დრესკოდი, გალერეა, მილოცვების წიგნი, მუსიკა, 4 დიზაინი, პაროლით დაცვა, QR |
+| **Telegram** | სტუმარი პერსონალური ბოტის ბმულით მიება; RSVP ღილაკები ჩატში; მასობრივი შეტყობინებები (ყველას / უპასუხოებს / დადასტურებულებს / ჯგუფს) `{name}` `{date}` `{venue}` `{link}` ცვლადებით; შაბლონები; ისტორია |
+| მაგიდები | drag & drop, ტევადობა თანმხლებების ჩათვლით, „იპოვე მაგიდა“ გვერდი QR-ით |
+| ბიუჯეტი | კატეგორიები, დაგეგმილი/რეალური/გადახდილი, დარჩენილი, CSV |
+| ჩეკლისტი | 23 რეკომენდებული დავალება ვადებით ქორწილის თარიღიდან, პრიორიტეტი, ვადაგადაცილება |
+| სტუმრების ფოტოები | QR → ატვირთვა (ფოტო/ვიდეო), ავტო ან ხელით დამტკიცება, ZIP ჩამოტვირთვა, 14 დღეში იკეტება |
+| AI ასისტენტი | ქართულად პასუხობს თქვენს მონაცემებზე (Claude API); გასაღების გარეშე — მარტივი რეჟიმი |
+| პარტნიორი | მეორე ადამიანის მოწვევა იმავე დაფაზე |
 
+## გაშვება
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # შეავსეთ საჭირო ცვლადები
+npm run dev                    # http://localhost:3000
 ```
+მონაცემები ინახება `data/` საქაღალდეში (SQLite + ატვირთული ფაილები). Node 20+.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Telegram-ის დაკავშირება
+1. Telegram → **@BotFather** → `/newbot` → ტოკენი ჩაწერეთ `TELEGRAM_BOT_TOKEN`-ში.
+2. `TELEGRAM_WEBHOOK_SECRET` — ნებისმიერი გრძელი შემთხვევითი სტრიქონი.
+3. **ლოკალურად:** მეორე ტერმინალში `npm run telegram:poll` (Telegram-იდან განახლებებს თავად იღებს).
+   **სერვერზე:** `APP_URL=https://თქვენი-დომენი` → დაფა → Telegram → „Webhook-ის დაყენება“.
+4. სტუმრებს გაუგზავნეთ პერსონალური ბოტის ბმული (Telegram გვერდზე „გაზიარება“) — ან ნახავენ ღილაკს მოსაწვევზე.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Telegram-ის წესით ბოტი ადამიანს პირველი ვერ მისწერს — სტუმარმა ერთხელ უნდა დააჭიროს „Start“-ს.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## დეპლოი
+საჭიროა მუდმივი დისკი (SQLite + ფაილები): VPS, Railway/Render volume-ით, ან Docker.
+```bash
+npm run build && npm start
+```
+Vercel-ის serverless გარემოში SQLite არ შეინახება — იქ საჭიროა Postgres/S3-ზე გადასვლა.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## სტრუქტურა
+```
+src/lib/        db, auth, telegram, rsvp, assistant, stats, content (შაბლონები)
+src/app/actions server actions
+src/app/dashboard/*   დაფის გვერდები
+src/app/w/[slug]      საჯარო მოსაწვევი (+ /table)
+src/app/m/[slug]      სტუმრების ფოტოები
+src/app/api/*         ფაილები, ექსპორტი, Telegram webhook
+```
