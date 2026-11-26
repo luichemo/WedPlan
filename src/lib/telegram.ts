@@ -35,11 +35,17 @@ const fill = (t: string, g: GuestRow, w: Wedding) =>
   t.replaceAll("{name}", g.name).replaceAll("{date}", geDate(w.date)).replaceAll("{venue}", w.venue || "")
    .replaceAll("{link}", inviteUrl(w, g));
 
+// Telegram rejects button URLs pointing at localhost/127.x ("Wrong HTTP URL"), which would make the
+// whole message fail. In local dev we simply drop link buttons; callback buttons keep working.
+const linkable = (url: string) => !/^https?:\/\/(localhost|127\.|0\.0\.0\.0)/i.test(url);
+const linkBtn = (text: string, url: string) => (linkable(url) ? [{ text, url }] : []);
+const linkKeyboard = (text: string, url: string) => (linkable(url) ? { inline_keyboard: [[{ text, url }]] } : undefined);
+
 function rsvpKeyboard(g: GuestRow) {
   return { inline_keyboard: [[
     { text: "✅ მოვალ", callback_data: `r:${g.id}:yes` },
     { text: "❌ ვერ მოვალ", callback_data: `r:${g.id}:no` },
-  ], [{ text: "🤔 ჯერ ვერ ვიცი", callback_data: `r:${g.id}:maybe` }, { text: "💌 მოსაწვევი", url: inviteUrl({ slug: wSlug(g) }, g) }]] };
+  ], [{ text: "🤔 ჯერ ვერ ვიცი", callback_data: `r:${g.id}:maybe` }, ...linkBtn("💌 მოსაწვევი", inviteUrl({ slug: wSlug(g) }, g))]] };
 }
 function wSlug(g: GuestRow) { return (db.prepare("SELECT w.slug FROM weddings w JOIN guests g ON g.wedding_id=w.id WHERE g.id=?").get(g.id) as { slug: string }).slug; }
 
@@ -63,7 +69,7 @@ export async function handleUpdate(u: Update) {
         `\n\nამ ჩატში მიიღებთ ქორწილთან დაკავშირებულ სიახლეებს.`;
       const status = g.rsvp_locked ? `\n\nთქვენი პასუხი: <b>${g.rsvp === "yes" ? "მოვალ ✅" : "ვერ მოვალ ❌"}</b>` : "\n\nგთხოვთ, დაადასტუროთ დასწრება:";
       return tg("sendMessage", { chat_id: chatId, text: head + status, parse_mode: "HTML",
-        reply_markup: g.rsvp_locked ? { inline_keyboard: [[{ text: "💌 მოსაწვევის ნახვა", url: inviteUrl(w, g) }]] } : rsvpKeyboard(g) });
+        reply_markup: g.rsvp_locked ? linkKeyboard("💌 მოსაწვევის ნახვა", inviteUrl(w, g)) : rsvpKeyboard(g) });
     }
     if (text === "/stop") {
       db.prepare("UPDATE guests SET tg_chat_id=NULL WHERE tg_chat_id=?").run(chatId);
@@ -95,7 +101,7 @@ export async function handleUpdate(u: Update) {
     await tg("answerCallbackQuery", { callback_query_id: cq.id, text: res.ok ? "პასუხი მიღებულია 🙏" : res.error, show_alert: !res.ok });
     if (!res.ok) return;
     const msg = status === "yes" ? `გმადლობთ! გელოდებით ❤️${count > 1 ? ` (${count} ადამიანი)` : ""}` : status === "no" ? "გმადლობთ პასუხისთვის. ვწუხვართ, რომ ვერ შეძლებთ 🤍" : "კარგი! როცა გადაწყვეტთ, ისევ დააჭირეთ ღილაკს.";
-    return edit(msg, status === "maybe" ? rsvpKeyboard(g) : { inline_keyboard: [[{ text: "💌 მოსაწვევის ნახვა", url: inviteUrl(w, g) }]] });
+    return edit(msg, status === "maybe" ? rsvpKeyboard(g) : linkKeyboard("💌 მოსაწვევის ნახვა", inviteUrl(w, g)));
   }
 }
 
@@ -114,7 +120,7 @@ export async function broadcast(w: Wedding, text: string, aud: Audience, withRsv
   let sent = 0, failed = 0;
   for (const g of list) {
     try {
-      const kb = withRsvp && !g.rsvp_locked ? rsvpKeyboard(g) : withLink ? { inline_keyboard: [[{ text: "💌 მოსაწვევის ნახვა", url: inviteUrl(w, g) }]] } : undefined;
+      const kb = withRsvp && !g.rsvp_locked ? rsvpKeyboard(g) : withLink ? linkKeyboard("💌 მოსაწვევის ნახვა", inviteUrl(w, g)) : undefined;
       await tg("sendMessage", { chat_id: g.tg_chat_id, text: esc(fill(text, g, w)), parse_mode: "HTML", reply_markup: kb });
       sent++;
     } catch (e) {
