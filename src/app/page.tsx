@@ -50,7 +50,7 @@ export default function Home() {
           <div className="rise justify-self-center [animation-delay:80ms] lg:mt-28 lg:justify-self-start">
             <Paper className="paper w-[300px] -rotate-3 px-4 py-10 text-center sm:w-[340px] sm:py-12" width={30}>
               <p className="text-sm text-soft">გეპატიჟებით</p>
-              <p className="mt-6 font-serif text-[40px] leading-[1.2] text-print">ანა<span className="block text-2xl leading-9">&</span>გიორგი</p>
+              <p className="mt-6 font-serif text-[40px] leading-[1.2] text-print">ლუკა<span className="block text-2xl leading-9">&</span>მარიამი</p>
               <p className="mt-6 text-sm leading-6">12 სექტემბერი 2027, 17:00<span className="block text-soft">დარბაზი, მცხეთა</span></p>
             </Paper>
           </div>
