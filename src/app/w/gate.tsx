@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { Cloth, Medallion, Paper } from "@/components/Print";
 import { refresh } from "@/lib/data";
 
 export default function PasswordGate({ names, unlock }: { names: string; unlock: (password: string) => Promise<boolean> }) {
@@ -11,14 +12,17 @@ export default function PasswordGate({ names, unlock }: { names: string; unlock:
     } catch (e) { return (e as Error).message; }
   }, "");
   return (
-    <div className="grid min-h-screen place-items-center bg-[#faf6f0] p-6">
-      <form action={action} className="w-full max-w-xs space-y-3 text-center">
-        <p className="font-serif text-2xl">{names}</p>
-        <p className="text-sm text-stone-600">მოსაწვევი დაცულია პაროლით</p>
-        <input name="password" type="password" className="input text-center" autoFocus />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="btn w-full" disabled={pending}>გახსნა</button>
-      </form>
-    </div>
+    <Cloth className="grid min-h-svh place-items-center p-6">
+      <Medallion className="absolute left-1/2 top-1/2 -z-10 w-[max(760px,110vmin)] -translate-x-1/2 -translate-y-1/2" />
+      <Paper className="paper w-full max-w-[340px] px-4 py-8" width={30}>
+        <form action={action} className="space-y-4 text-center">
+          <p className="font-serif text-[28px] leading-9 text-print">{names}</p>
+          <label className="block text-sm text-soft" htmlFor="password">მოსაწვევი დაცულია პაროლით</label>
+          <input id="password" name="password" type="password" className="input text-center" autoFocus />
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+          <button className="btn w-full" disabled={pending}>გახსნა</button>
+        </form>
+      </Paper>
+    </Cloth>
   );
 }

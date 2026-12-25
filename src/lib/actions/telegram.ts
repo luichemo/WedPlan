@@ -30,6 +30,6 @@ export async function setupWebhook(): Promise<SendState> {
     if (!r.ok) return { error: r.error || "ვერ ჩაირთო" };
     await botStatus(true);
     await refresh();
-    return { ok: "ბოტი ჩართულია ✓" };
+    return { ok: "ბოტი ჩართულია" };
   } catch (e) { return { error: (e as Error).message }; }
 }

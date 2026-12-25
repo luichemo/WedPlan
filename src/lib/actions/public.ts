@@ -10,7 +10,7 @@ const ERRORS: Record<string, string> = {
   busy: "სცადეთ ცოტა ხანში", empty: "შეავსეთ ორივე ველი",
 };
 const THANKS: Record<string, string> = {
-  yes: "გმადლობთ! გელოდებით ❤️", no: "გმადლობთ პასუხისთვის 🤍", maybe: "კარგი! როცა გადაწყვეტთ, ისევ შეგიძლიათ უპასუხოთ.",
+  yes: "გმადლობთ, გელოდებით", no: "გმადლობთ პასუხისთვის", maybe: "კარგი. როცა გადაწყვეტთ, ისევ შეგიძლიათ უპასუხოთ.",
 };
 const field = (f: FormData, k: string) => String(f.get(k) || "");
 
@@ -27,5 +27,5 @@ export const submitRsvp = (_: PubState, f: FormData) => send("submit_rsvp", {
 }, (a) => THANKS[a.ok!]);
 export const submitWish = (_: PubState, f: FormData) => send("submit_wish", {
   p_slug: field(f, "slug"), p_name: field(f, "name"), p_message: field(f, "message"),
-}, () => "მადლობა მილოცვისთვის! 💐");
+}, () => "მადლობა მილოცვისთვის");
 export const findTable = (slug: string, q: string) => rpc<{ name: string; tname: string }[]>("find_table", { p_slug: slug, p_q: q });

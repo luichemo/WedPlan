@@ -1,5 +1,8 @@
 "use client";
+import { useState } from "react";
+import { Download } from "lucide-react";
 import Loading from "@/components/Loading";
+import { Head, Tabs } from "@/components/Page";
 import { useQuery } from "@/lib/data";
 import { useWedding } from "@/lib/session";
 import { guestsOf, guestStats, tablesOf } from "@/lib/stats";
@@ -30,46 +33,52 @@ export default function GuestsPage() {
   const groups = Array.from(new Set([...GROUPS_DEFAULT, ...guests.map((g) => g.group_name).filter(Boolean) as string[]]));
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">სტუმრები</h1>
-          <p className="text-sm text-stone-600">{s.guests} ჩანაწერი · მოწვეული {s.invited} · მოდის {s.people} · ვერ მოდის {s.no} · უპასუხო {s.pending + s.maybe} · Telegram {s.telegram}</p>
-        </div>
-        <button onClick={() => exportCSV(guests, tables)} className="btn-ghost">⬇️ CSV / Excel ექსპორტი</button>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <form action={addGuest} className="card space-y-2">
-          <h2 className="font-semibold">სტუმრის დამატება</h2>
-          <input name="name" className="input" placeholder="სახელი და გვარი" required />
-          <div className="grid grid-cols-2 gap-2">
-            <input name="group" className="input" placeholder="ჯგუფი" list="groups" />
-            <select name="side" className="input"><option value="">მხარე</option><option value="bride">პატარძალი</option><option value="groom">სასიძო</option><option value="both">საერთო</option></select>
-            <input name="plus_ones" type="number" min="0" max="20" className="input" placeholder="თანმხლები" />
-            <input name="phone" className="input" placeholder="ტელეფონი" />
-          </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="family" /> „ოჯახით“</label>
-          <button className="btn w-full">დამატება</button>
-        </form>
-        <form action={bulkAdd} className="card space-y-2">
-          <h2 className="font-semibold">სიის ჩასმა</h2>
-          <textarea name="names" rows={4} className="input" placeholder={"ერთი სტუმარი ერთ ხაზზე\nნინო ბერიძე +1\nდავით კაპანაძე"} required />
-          <div className="grid grid-cols-2 gap-2">
-            <input name="group" className="input" placeholder="ჯგუფი" list="groups" />
-            <select name="side" className="input"><option value="">მხარე</option><option value="bride">პატარძალი</option><option value="groom">სასიძო</option><option value="both">საერთო</option></select>
-          </div>
-          <button className="btn w-full">ყველას დამატება</button>
-        </form>
-        <form action={importCSV} className="card space-y-2">
-          <h2 className="font-semibold">Excel / CSV იმპორტი</h2>
-          <p className="text-xs text-stone-500">სვეტები: სახელი, ჯგუფი, მხარე, თანმხლები, ტელეფონი. Excel-იდან შეინახეთ როგორც „CSV UTF-8“.</p>
-          <input type="file" name="file" accept=".csv,text/csv" className="input" required />
-          <button className="btn w-full">იმპორტი</button>
-        </form>
-      </div>
+      <Head title="სტუმრები" sub={`${s.guests} ჩანაწერი · მოწვეული ${s.invited} · მოდის ${s.people} · ვერ მოდის ${s.no} · უპასუხო ${s.pending + s.maybe} · Telegram ${s.telegram}`}>
+        <button onClick={() => exportCSV(guests, tables)} className="btn-ghost"><Download size={16} strokeWidth={1.5} />CSV ექსპორტი</button>
+      </Head>
+      <AddGuests />
       <datalist id="groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
-
       <GuestTable guests={guests} tables={tables} groups={groups} bot={tg?.bot || null} published={w.published} />
     </div>
+  );
+}
+
+const WAYS = [["one", "ერთი სტუმარი"], ["list", "სიის ჩასმა"], ["csv", "CSV იმპორტი"]] as const;
+
+function AddGuests() {
+  const [way, setWay] = useState<(typeof WAYS)[number][0]>("one");
+  const side = <select name="side" aria-label="მხარე" className="input"><option value="">მხარე</option><option value="bride">პატარძალი</option><option value="groom">სასიძო</option><option value="both">საერთო</option></select>;
+  const group = <input name="group" className="input" placeholder="ჯგუფი" aria-label="ჯგუფი" list="groups" />;
+  return (
+    <section className="card">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="h2">სტუმრის დამატება</h2>
+        <Tabs items={WAYS} value={way} onChange={setWay} />
+      </div>
+      {way === "one" && (
+        <form action={addGuest} className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto_auto]">
+          <input name="name" className="input col-span-2 xl:col-span-1" placeholder="სახელი და გვარი" aria-label="სახელი და გვარი" required />
+          {group}{side}
+          <input name="plus_ones" type="number" min="0" max="20" className="input" placeholder="თანმხლები" aria-label="თანმხლები" />
+          <input name="phone" className="input" placeholder="ტელეფონი" aria-label="ტელეფონი" />
+          <label className="check h-10 whitespace-nowrap"><input type="checkbox" name="family" />„ოჯახით“</label>
+          <button className="btn max-md:col-span-1">დამატება</button>
+        </form>
+      )}
+      {way === "list" && (
+        <form action={bulkAdd} className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_200px_200px_auto] md:items-start">
+          <textarea name="names" rows={4} className="input col-span-2 md:col-span-1" aria-label="სტუმრების სია" placeholder={"ერთი სტუმარი ერთ ხაზზე\nნინო ბერიძე +1\nდავით კაპანაძე"} required />
+          {group}{side}
+          <button className="btn col-span-2 md:col-span-1">ყველას დამატება</button>
+        </form>
+      )}
+      {way === "csv" && (
+        <form action={importCSV} className="flex flex-wrap items-start gap-3">
+          <div className="min-w-0 flex-1 basis-72"><input type="file" name="file" accept=".csv,text/csv" className="input" aria-label="CSV ფაილი" required />
+            <p className="mt-2 text-[13px] leading-5 text-faint">სვეტები: სახელი, ჯგუფი, მხარე, თანმხლები, ტელეფონი. Excel-იდან შეინახეთ როგორც „CSV UTF-8“.</p></div>
+          <button className="btn">იმპორტი</button>
+        </form>
+      )}
+    </section>
   );
 }

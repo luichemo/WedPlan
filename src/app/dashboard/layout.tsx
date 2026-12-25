@@ -1,23 +1,29 @@
 "use client";
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import Loading from "@/components/Loading";
-import Nav from "@/components/Nav";
+import { PhoneNav, SideNav } from "@/components/Nav";
 import Notice from "@/components/Notice";
+import { Mark } from "@/components/Print";
 import { MemberOnly, useWedding } from "@/lib/session";
 import { logout } from "@/lib/actions/auth";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { user, w } = useWedding();
+  const couple = <Link href="/dashboard" className="block min-w-0 text-print [--cut:#fff]"><Mark>{w.partner1} & {w.partner2}</Mark></Link>;
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="border-b border-stone-200 bg-white p-3 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r md:p-4">
-        <div className="mb-3 flex items-center justify-between md:mb-6 md:block">
-          <Link href="/dashboard" className="font-serif text-lg">💍 {w.partner1} & {w.partner2}</Link>
-          <div className="md:mt-1"><button onClick={() => logout()} className="text-xs text-stone-500 hover:underline">{user.name} · გასვლა</button></div>
+    <div className="min-h-svh md:flex">
+      <aside className="sticky top-0 hidden h-svh w-[248px] shrink-0 flex-col border-r border-line bg-white p-4 md:flex">
+        <div className="mb-6 flex h-10 items-center px-2">{couple}</div>
+        <SideNav />
+        <div className="mt-auto flex items-center justify-between border-t border-line pl-2.5 pt-3 text-[13px] text-soft">
+          <span className="truncate">{user.name}</span>
+          <button onClick={() => logout()} className="icon-btn" title="გასვლა" aria-label="გასვლა"><LogOut size={16} strokeWidth={1.5} /></button>
         </div>
-        <Nav />
       </aside>
-      <main className="mx-auto w-full max-w-6xl p-4 md:p-8">{children}</main>
+      <header className="flex h-14 items-center border-b border-line bg-white px-4 md:hidden">{couple}</header>
+      <main className="mx-auto w-full min-w-0 max-w-[1440px] px-4 pb-24 pt-6 md:p-8">{children}</main>
+      <PhoneNav user={user.name} />
       <Notice />
     </div>
   );

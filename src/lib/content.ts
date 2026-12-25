@@ -16,24 +16,26 @@ export const DEFAULT_CONTENT: Content = {
   music_url: "",
   story: [],
   timeline: [
-    { icon: "⛪", title: "ჯვრისწერა", time: "13:00", place: "", desc: "" },
-    { icon: "🍽️", title: "ბანკეტი", time: "19:00", place: "", desc: "" },
+    { icon: "church", title: "ჯვრისწერა", time: "13:00", place: "", desc: "" },
+    { icon: "dinner", title: "ბანკეტი", time: "19:00", place: "", desc: "" },
   ],
   dresscode: { style: "", text: "", colors: "", avoid: "", women: "", men: "" },
   show_table: true,
 };
-export const DEFAULT_THEME: Theme = { design: "classic", font: "serif", entry: "envelope", accent: "#9b6b4e" };
+export const DEFAULT_THEME: Theme = { design: "classic", font: "serif", entry: "envelope", accent: "#1d3f8f" };
 
 /** Saved settings on top of the defaults, so fields added later never come out undefined. */
 export const withDefaults = (w: { content: Partial<Content>; theme: Partial<Theme> }) => ({
   content: { ...DEFAULT_CONTENT, ...w.content } as Content, theme: { ...DEFAULT_THEME, ...w.theme } as Theme,
 });
 
-export const DESIGNS: Record<Theme["design"], { name: string; bg: string; fg: string; card: string; muted: string }> = {
-  classic: { name: "კლასიკური", bg: "#faf6f0", fg: "#3b2f28", card: "#ffffff", muted: "#8a7a6d" },
-  garden: { name: "ბაღი", bg: "#f1f4ec", fg: "#2f3b2a", card: "#ffffff", muted: "#6f7d66" },
-  midnight: { name: "ღამე", bg: "#0f1f1a", fg: "#efe6d2", card: "#16302a", muted: "#b9ad93" },
-  blush: { name: "ვარდისფერი", bg: "#fbf1f1", fg: "#4a2c33", card: "#ffffff", muted: "#9a7480" },
+/** Each design is one ink on one paper. `cloth` is the tablecloth the envelope lies on; without it the cloth takes the accent colour. */
+export type Design = { name: string; bg: string; fg: string; card: string; muted: string; ink: string; cloth?: string };
+export const DESIGNS: Record<Theme["design"], Design> = {
+  classic: { name: "კლასიკური", bg: "#f8f9fb", fg: "#1b2438", card: "#ffffff", muted: "#5b6475", ink: "#1d3f8f" },
+  garden: { name: "ბაღი", bg: "#f6f9f5", fg: "#1d2b22", card: "#ffffff", muted: "#596a5e", ink: "#2a6142" },
+  midnight: { name: "ღამე", bg: "#142a5e", fg: "#f1f4fb", card: "#1b356f", muted: "#b9c4de", ink: "#f1f4fb", cloth: "#142a5e" },
+  blush: { name: "ვარდისფერი", bg: "#fdf7f7", fg: "#3a1d20", card: "#ffffff", muted: "#7b5a5d", ink: "#a03440" },
 };
 
 export const BUDGET_CATEGORIES = [

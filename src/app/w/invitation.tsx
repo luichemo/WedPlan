@@ -1,32 +1,44 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Camera, Check, Send, Volume2, VolumeX } from "lucide-react";
+import DayIcon from "@/components/DayIcon";
+import { Cloth, Hem, Medallion, Paper } from "@/components/Print";
 import { submitRsvp, submitWish } from "@/lib/actions/public";
-import type { Content, Theme } from "@/lib/content";
+import type { Content, Design, Theme } from "@/lib/content";
+import { onInk } from "@/lib/print";
+import { geDate } from "@/lib/util";
 
 export type Props = {
   w: { slug: string; partner1: string; partner2: string; date: string | null; time: string | null; venue: string | null; city: string | null; map_url: string | null; rsvp_deadline: string | null; closed: boolean; photos: boolean };
-  content: Content; theme: Theme; design: { bg: string; fg: string; card: string; muted: string };
+  content: Content; theme: Theme; design: Design;
   guest: { token: string; name: string; family: boolean; plus_ones: number; rsvp: string; rsvp_count: number | null; locked: boolean; table: string | null } | null;
   telegram: string | null; gallery: string[]; wishes: { name: string; message: string }[]; preview: boolean;
 };
-const MONTHS = ["იანვარი","თებერვალი","მარტი","აპრილი","მაისი","ივნისი","ივლისი","აგვისტო","სექტემბერი","ოქტომბერი","ნოემბერი","დეკემბერი"];
 const COLORS: Record<string, string> = { "თეთრი": "#ffffff", "შავი": "#111111", "კრემისფერი": "#f3e9d2", "მოცისფრო": "#a9cbe6", "ცისფერი": "#a9cbe6", "მუქი ლურჯი": "#1f2f55", "ლურჯი": "#2f5fa7", "ნაცრისფერი": "#9a9a9a", "ბეჟი": "#d8c3a5", "მწვანე": "#5f8a5a", "ზეთისხილისფერი": "#7a7d4a", "ვარდისფერი": "#f1b6c3", "წითელი": "#c0392b", "ოქროსფერი": "#c9a24a", "ვერცხლისფერი": "#c0c0c0", "იასამნისფერი": "#b7a3d6", "ყავისფერი": "#7b5a43", "ბორდო": "#6d1a2a" };
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+/** "მაგიდა 2" says it already; a table called "მეგობრები" needs the word. */
+const tableName = (t: string) => (t.includes("მაგიდა") ? t : `მაგიდა „${t}“`);
 
 function Countdown({ date, time }: { date: string; time: string | null }) {
   const target = new Date(`${date}T${time || "12:00"}:00`).getTime();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
-  if (now === null) return null;
-  const d = Math.max(0, target - now);
+  const d = Math.max(0, target - (now ?? target));
   const parts = [[Math.floor(d / 864e5), "დღე"], [Math.floor(d / 36e5) % 24, "საათი"], [Math.floor(d / 6e4) % 60, "წუთი"], [Math.floor(d / 1e3) % 60, "წამი"]] as const;
-  return <div className="mt-8 flex justify-center gap-3">{parts.map(([v, l]) => <div key={l} className="w-16 rounded-xl py-2" style={{ background: "var(--card)" }}><div className="text-2xl font-semibold">{v}</div><div className="text-[10px] opacity-70">{l}</div></div>)}</div>;
+  return (
+    <div className={`mt-10 flex justify-center transition-opacity duration-500 ${now === null ? "opacity-0" : ""}`}>{parts.map(([v, l], i) => (
+      <div key={l} className="w-[68px] sm:w-20" style={{ borderLeft: i ? "1px solid var(--rule)" : 0 }}><div className="num text-2xl leading-8 sm:text-[28px]">{v}</div><div className="text-[13px]" style={{ color: "var(--muted)" }}>{l}</div></div>
+    ))}</div>
+  );
 }
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-6 text-center text-3xl" style={{ fontFamily: "var(--head)", color: "var(--accent)" }}>{children}</h2>;
+  return <h2 className="mb-8 text-center text-[28px] leading-9 sm:text-[32px]" style={{ fontFamily: "var(--head)", color: "var(--accent)" }}>{children}</h2>;
 }
+const field = "w-full rounded-[10px] border bg-transparent px-3 text-base outline-offset-2 placeholder:text-[var(--muted)] sm:text-sm";
+const box = { borderColor: "var(--rule-strong)" };
 
 export default function Invitation({ w, content: c, theme, design, guest, telegram, gallery, wishes, preview }: Props) {
   const [open, setOpen] = useState(theme.entry === "none");
@@ -37,175 +49,198 @@ export default function Invitation({ w, content: c, theme, design, guest, telegr
   const [ws, wishAction, wp] = useActionState(submitWish, undefined);
   const [status, setStatus] = useState<string>("");
   const [lightbox, setLightbox] = useState<string | null>(null);
-  const d = w.date ? new Date(w.date + "T00:00:00") : null;
-  const dateStr = d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : "";
+  const dateStr = geDate(w.date);
   const maxCount = guest ? 1 + guest.plus_ones : 10;
   const answered = guest && guest.locked;
 
   const enter = () => {
     setAnim(true);
     if (c.music_url && audio.current) audio.current.play().then(() => setPlaying(true)).catch(() => {});
-    setTimeout(() => { setOpen(true); window.scrollTo(0, 0); }, theme.entry === "gates" ? 1600 : 1100);
+    setTimeout(() => { setOpen(true); window.scrollTo(0, 0); }, theme.entry === "gates" ? 1300 : 1150);
   };
   const toggleMusic = () => { if (!audio.current) return; if (playing) audio.current.pause(); else audio.current.play(); setPlaying(!playing); };
-  const vars = { "--bg": design.bg, "--fg": design.fg, "--card": design.card, "--muted": design.muted, "--accent": theme.accent, "--head": theme.font === "serif" ? "var(--font-serif)" : "var(--font-sans)" } as React.CSSProperties;
+  const accent = theme.accent, solid = onInk(accent);
+  const cloth = design.cloth || accent;
+  const print = design.cloth ? accent : solid === "#ffffff" ? "#f4f6fb" : solid;
+  const vars = {
+    "--bg": design.bg, "--fg": design.fg, "--card": design.card, "--muted": design.muted, "--accent": accent, "--solid": solid,
+    "--rule": "color-mix(in srgb, var(--fg) 14%, transparent)", "--rule-strong": "color-mix(in srgb, var(--fg) 30%, transparent)",
+    "--head": theme.font === "serif" ? "var(--font-serif)" : "var(--font-sans)",
+  } as React.CSSProperties;
+  const clothStyle = { "--cloth": cloth, color: print } as React.CSSProperties;
+  const primary = { background: "var(--accent)", color: "var(--solid)" };
   const mapsUrl = w.map_url || (w.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${w.venue} ${w.city || ""}`)}` : "");
   const dirUrl = w.venue ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${w.venue} ${w.city || ""}`)}` : "";
 
+  const names = `${w.partner1} & ${w.partner2}`;
+  const hint = <span className="rounded-[10px] bg-white px-4 py-2.5 text-sm text-ink shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)]">დააჭირეთ გასახსნელად</span>;
+
   return (
-    <div style={{ ...vars, background: "var(--bg)", color: "var(--fg)" }} className="min-h-screen">
+    <div style={{ ...vars, background: "var(--bg)", color: "var(--fg)" }} className="min-h-svh">
       <style>{`
-        .flap{transform-origin:top;transition:transform .6s ease,z-index 0s .3s}.env-open .flap{transform:rotateX(180deg);z-index:5}.seal{transition:opacity .3s}.env-open .seal{opacity:0}
-        .letter{transition:transform .8s ease .45s}.env-open .letter{transform:translateY(-60%)}
-        .gate{transition:transform 1.4s cubic-bezier(.6,.05,.3,1)}.gates-open .gate-l{transform:perspective(900px) rotateY(80deg)}.gates-open .gate-r{transform:perspective(900px) rotateY(-80deg)}
-        .fade{animation:fade .9s ease both}@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1}}
+        .flap{transform-origin:top;transition:transform .55s var(--ease-soft),z-index 0s .25s}.env-open .flap{transform:rotateX(180deg);z-index:5}
+        .seal{transition:opacity .25s var(--ease-soft)}.env-open .seal{opacity:0}
+        .letter{transition:transform .75s var(--ease-soft) .4s}.env-open .letter{transform:translateY(-46%)}
+        .entry{transition:opacity .35s var(--ease-soft) .85s}.entry-open{opacity:0}
+        .gate{transition:transform 1.2s cubic-bezier(.5,0,.2,1)}.gates-open .gate-l{transform:perspective(1400px) rotateY(96deg)}.gates-open .gate-r{transform:perspective(1400px) rotateY(-96deg)}
       `}</style>
       {c.music_url && <audio ref={audio} src={c.music_url} loop preload="none" />}
-      {preview && <div className="fixed left-0 right-0 top-0 z-50 bg-amber-200 py-1 text-center text-xs text-amber-900">წინასწარი ნახვა — მოსაწვევი ჯერ არ არის გამოქვეყნებული</div>}
+      {preview && <div className="fixed inset-x-0 top-0 z-50 bg-ink py-1.5 text-center text-[13px] text-white">წინასწარი ნახვა: მოსაწვევი ჯერ არ არის გამოქვეყნებული</div>}
 
-      {!open && (
-        <div className="fixed inset-0 z-40 grid place-items-center p-6" style={{ background: "var(--bg)" }}>
-          {theme.entry === "gates" ? (
-            <button onClick={enter} className={`flex h-[70vh] max-h-[560px] w-full max-w-md ${anim ? "gates-open" : ""}`} aria-label="გახსნა">
-              {["gate-l origin-left", "gate-r origin-right"].map((cls) => (
-                <div key={cls} className={`gate ${cls} flex h-full w-1/2 items-center justify-center border-2`} style={{ borderColor: "var(--accent)", background: "repeating-linear-gradient(90deg,transparent 0 14px,color-mix(in srgb,var(--accent) 35%,transparent) 14px 16px)" }}>
-                  <span className="rounded-full border px-2 py-6 text-xs" style={{ borderColor: "var(--accent)", background: "var(--bg)" }}>❦</span>
-                </div>
-              ))}
-            </button>
-          ) : (
-            <button onClick={enter} className={`relative w-full max-w-md ${anim ? "env-open" : ""}`} style={{ perspective: 1000 }} aria-label="კონვერტის გახსნა">
-              <div className="relative aspect-[3/2] rounded-md shadow-2xl" style={{ background: "color-mix(in srgb,var(--accent) 80%,#000)" }}>
-                <div className="letter absolute inset-x-5 top-4 z-10 flex h-[88%] flex-col items-center justify-start rounded-sm pt-5 text-center shadow" style={{ background: "var(--card)", color: "var(--fg)" }}>
-                  <p className="text-[10px] uppercase tracking-[0.3em] opacity-60">გეპატიჟებით</p>
-                  <p className="mt-1 text-lg" style={{ fontFamily: "var(--head)" }}>{w.partner1} & {w.partner2}</p>
-                </div>
-                <div className="absolute inset-0 z-20 flex items-end justify-center rounded-md pb-4 text-white" style={{ background: "var(--accent)", clipPath: "polygon(0 0,50% 58%,100% 0,100% 100%,0 100%)" }}>
-                  <div className="text-center">
-                    {guest ? (<><p className="text-[11px] opacity-80">ძვირფასო</p><p className="text-xl" style={{ fontFamily: "var(--head)" }}>{guest.name}{guest.family ? " ოჯახით" : ""}</p>
-                      {guest.table && <p className="mt-1 text-[11px] opacity-80">მაგიდა: {guest.table}</p>}</>)
-                      : <p className="text-xl" style={{ fontFamily: "var(--head)" }}>{w.partner1} & {w.partner2}</p>}
-                  </div>
-                </div>
-                <div className="flap absolute inset-x-0 top-0 z-30 h-[58%]" style={{ background: "color-mix(in srgb,var(--accent) 88%,#fff)", clipPath: "polygon(0 0,100% 0,50% 100%)" }} />
-                <div className="seal absolute left-1/2 top-[58%] z-40 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-sm text-white shadow-lg" style={{ background: "color-mix(in srgb,var(--accent) 55%,#000)" }}>{w.partner1[0]}{w.partner2[0]}</div>
-              </div>
-              <p className="mt-8 text-sm opacity-70">დააჭირეთ გასახსნელად</p>
-            </button>
-          )}
-        </div>
-      )}
+      {!open && (theme.entry === "gates" ? (
+        <button onClick={enter} className={`fixed inset-0 z-40 block w-full overflow-hidden ${anim ? "gates-open" : ""}`} style={{ background: "var(--bg)" }} aria-label="ჭიშკრის გახსნა">
+          <span className="absolute inset-0 grid place-items-center text-[clamp(32px,9vw,64px)] leading-tight" style={{ fontFamily: "var(--head)", color: "var(--accent)" }}>{names}</span>
+          {(["l", "r"] as const).map((x) => (
+            <Cloth key={x} className={`gate gate-${x} !absolute inset-y-0 w-1/2 ${x === "l" ? "left-0 origin-left" : "right-0 origin-right"}`} style={clothStyle}>
+              <Medallion className={`absolute top-1/2 w-[max(760px,120vmin)] max-w-none -translate-y-1/2 ${x === "l" ? "left-full -translate-x-1/2" : "right-full translate-x-1/2"}`} />
+              <span className={`absolute inset-y-0 w-px ${x === "l" ? "right-0" : "left-0"}`} style={{ background: "rgb(0 0 0 / .35)" }} />
+            </Cloth>
+          ))}
+          <span className={`absolute inset-x-0 bottom-[max(40px,8vh)] flex justify-center transition-opacity ${anim ? "opacity-0" : ""}`}>{hint}</span>
+        </button>
+      ) : (
+        <button onClick={enter} className={`entry fixed inset-0 z-40 block w-full ${anim ? "env-open entry-open" : ""}`} aria-label="კონვერტის გახსნა">
+          <Cloth className="grid h-full place-items-center p-6" style={clothStyle}>
+            <Medallion className="absolute left-1/2 top-1/2 -z-10 w-[max(820px,120vmin)] max-w-none -translate-x-1/2 -translate-y-1/2" />
+            <span className="relative block aspect-[7/5] w-full max-w-[460px] sm:aspect-[3/2] text-ink drop-shadow-[0_18px_28px_rgb(0_0_0/0.4)]" style={{ perspective: 1000 }}>
+              <span className="absolute inset-0 rounded-md" style={{ background: "color-mix(in srgb, var(--cloth) 88%, #000)" }} />
+              <span className="letter absolute inset-x-4 top-3 z-10 flex h-[90%] flex-col items-center rounded-sm bg-white pt-7 text-center">
+                <span className="text-[13px] text-soft">გეპატიჟებით</span>
+                <span className="mt-1 text-xl" style={{ fontFamily: "var(--head)", color: cloth }}>{names}</span>
+              </span>
+              <span className="absolute inset-0 z-20 rounded-md bg-[#fbfbfa]" style={{ clipPath: "polygon(0 0,50% 50%,100% 0,100% 100%,0 100%)" }} />
+              <span className="absolute inset-0 z-20 rounded-md bg-white" style={{ clipPath: "polygon(0 100%,50% 43%,100% 100%)" }} />
+              <span className="absolute inset-x-6 bottom-4 z-30 block text-center sm:bottom-6">
+                {guest ? <><span className="block text-[13px] text-soft">ძვირფასო</span><span className="block text-xl leading-7 sm:text-2xl sm:leading-8" style={{ fontFamily: "var(--head)" }}>{guest.name}{guest.family ? " ოჯახით" : ""}</span>
+                  {guest.table && <span className="mt-0.5 block text-[13px] text-soft">{tableName(guest.table)}</span>}</>
+                  : <span className="block text-xl leading-8 sm:text-2xl" style={{ fontFamily: "var(--head)" }}>{names}</span>}
+              </span>
+              <span className="flap absolute inset-x-0 top-0 z-30 h-[52%]" style={{ filter: "drop-shadow(0 1px 1px rgb(0 0 0 / .22))" }}><span className="absolute inset-0 bg-[#f1f1ef]" style={{ clipPath: "polygon(0 0,100% 0,50% 100%)" }} /></span>
+              <span className="seal absolute left-1/2 top-[49%] z-40 grid size-11 sm:size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-sm" style={{ background: cloth, color: print, fontFamily: "var(--head)" }}><span className="absolute inset-[3px] rounded-full border border-current opacity-70" />{w.partner1[0]}&{w.partner2[0]}</span>
+            </span>
+            <span className={`absolute inset-x-0 bottom-[max(40px,8vh)] flex justify-center transition-opacity ${anim ? "opacity-0" : ""}`}>{hint}</span>
+          </Cloth>
+        </button>
+      ))}
 
       {open && (
-        <main className="fade mx-auto max-w-3xl px-5 pb-24">
-          {c.music_url && <button onClick={toggleMusic} className="fixed bottom-4 right-4 z-30 grid h-11 w-11 place-items-center rounded-full shadow-lg" style={{ background: "var(--card)" }} aria-label="მუსიკა">{playing ? "🔊" : "🔈"}</button>}
-          <section className="flex min-h-[90vh] flex-col items-center justify-center text-center">
-            {guest && <p className="mb-6 text-sm" style={{ color: "var(--muted)" }}>ძვირფასო {guest.name}{guest.family ? " ოჯახით" : ""}</p>}
-            <p className="text-sm uppercase tracking-[0.3em]" style={{ color: "var(--muted)" }}>გეპატიჟებით</p>
-            <h1 className="my-6 text-5xl leading-tight md:text-7xl" style={{ fontFamily: "var(--head)" }}>{w.partner1}<span className="block text-3xl" style={{ color: "var(--accent)" }}>&</span>{w.partner2}</h1>
-            <p className="max-w-md" style={{ color: "var(--muted)" }}>{c.intro}</p>
-            {dateStr && <p className="mt-6 text-xl">{dateStr}{w.time ? ` · ${w.time}` : ""}</p>}
-            {w.venue && <p style={{ color: "var(--muted)" }}>{w.venue}{w.city ? `, ${w.city}` : ""}</p>}
-            {guest?.table && <p className="mt-4 rounded-full px-4 py-1 text-sm" style={{ background: "var(--card)" }}>თქვენი მაგიდა: <b>{guest.table}</b></p>}
-            {w.date && <Countdown date={w.date} time={w.time} />}
-          </section>
+        <main className="rise">
+          {c.music_url && <button onClick={toggleMusic} className="fixed bottom-4 right-4 z-30 grid size-11 place-items-center rounded-full border" style={{ background: "var(--card)", borderColor: "var(--rule-strong)" }} aria-label={playing ? "მუსიკის გამორთვა" : "მუსიკის ჩართვა"}>{playing ? <Volume2 size={18} strokeWidth={1.5} /> : <VolumeX size={18} strokeWidth={1.5} />}</button>}
+          <div className={`p-3 sm:p-6 ${preview ? "pt-10 sm:pt-12" : ""}`}>
+            <Paper ink={accent} width={32} className="flex min-h-[calc(100svh-24px)] flex-col items-center justify-center px-2 py-12 text-center sm:min-h-[calc(100svh-48px)]">
+              {guest && <p className="text-base">ძვირფასო {guest.name}{guest.family ? " ოჯახით" : ""}</p>}
+              <p className="mt-1 text-base" style={{ color: "var(--muted)" }}>გეპატიჟებით</p>
+              <h1 className="my-8 max-w-full break-words text-[clamp(40px,11.500vw,96px)] leading-[1.12]" style={{ fontFamily: "var(--head)", color: "var(--accent)" }}>{w.partner1}<span className="block text-[0.5em] leading-[1.4]">&</span>{w.partner2}</h1>
+              <p className="max-w-md leading-7" style={{ color: "var(--muted)" }}>{c.intro}</p>
+              {dateStr && <p className="num mt-8 text-xl leading-8">{dateStr}{w.time ? `, ${w.time}` : ""}</p>}
+              {w.venue && <p style={{ color: "var(--muted)" }}>{w.venue}{w.city ? `, ${w.city}` : ""}</p>}
+              {guest?.table && <p className="mt-5 text-base">თქვენი ადგილი: <span className="font-medium">{tableName(guest.table)}</span></p>}
+              {w.date && <Countdown date={w.date} time={w.time} />}
+            </Paper>
+          </div>
 
-          {c.story.length > 0 && (
-            <section className="py-14"><H2>ჩვენი ისტორია</H2>
-              <ol className="relative space-y-8 border-l pl-6" style={{ borderColor: "var(--accent)" }}>
-                {c.story.map((s, i) => <li key={i}><span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full" style={{ background: "var(--accent)" }} />
-                  {s.date && <p className="text-xs" style={{ color: "var(--muted)" }}>{s.date}</p>}<h3 className="text-lg font-semibold">{s.title}</h3><p style={{ color: "var(--muted)" }}>{s.text}</p></li>)}
-              </ol>
-            </section>
-          )}
+          <div className="mx-auto max-w-2xl px-5">
+            {c.story.length > 0 && (
+              <section className="py-16"><H2>ჩვენი ისტორია</H2>
+                <ol className="space-y-8 border-l pl-6" style={{ borderColor: "var(--rule-strong)" }}>
+                  {c.story.map((s, i) => <li key={i} className="relative"><span className="absolute -left-[29px] top-2 size-[9px] rounded-full" style={{ background: "var(--accent)" }} />
+                    {s.date && <p className="num text-[13px]" style={{ color: "var(--muted)" }}>{s.date}</p>}<h3 className="text-lg font-medium leading-7">{s.title}</h3><p className="mt-1 leading-7" style={{ color: "var(--muted)" }}>{s.text}</p></li>)}
+                </ol>
+              </section>
+            )}
 
-          {c.timeline.length > 0 && (
-            <section className="py-14"><H2>დღის განრიგი</H2>
-              <div className="space-y-3">{c.timeline.map((t, i) => (
-                <div key={i} className="flex gap-4 rounded-2xl p-4" style={{ background: "var(--card)" }}>
-                  <div className="text-3xl">{t.icon}</div>
-                  <div className="flex-1"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{t.title}</h3><span style={{ color: "var(--accent)" }}>{t.time}</span></div>
-                    {t.place && <p className="text-sm">📍 {t.place}</p>}{t.desc && <p className="text-sm" style={{ color: "var(--muted)" }}>{t.desc}</p>}</div>
-                </div>))}</div>
-            </section>
-          )}
+            {c.timeline.length > 0 && (
+              <section className="py-16"><H2>დღის განრიგი</H2>
+                <ul className="border-y" style={{ borderColor: "var(--rule)" }}>{c.timeline.map((t, i) => (
+                  <li key={i} className="grid grid-cols-[64px_24px_minmax(0,1fr)] gap-x-3 border-t py-5 first:border-t-0 sm:grid-cols-[96px_24px_minmax(0,1fr)]" style={{ borderColor: "var(--rule)" }}>
+                    <span className="num text-xl leading-7">{t.time}</span>
+                    <span className="flex h-7 items-center" style={{ color: "var(--accent)" }}><DayIcon value={t.icon} /></span>
+                    <div><h3 className="text-lg font-medium leading-7">{t.title}</h3>
+                      {t.place && <p className="leading-6">{t.place}</p>}{t.desc && <p className="leading-6" style={{ color: "var(--muted)" }}>{t.desc}</p>}</div>
+                  </li>))}</ul>
+              </section>
+            )}
 
-          {w.venue && (
-            <section className="py-14 text-center"><H2>ლოკაცია</H2>
-              <p className="text-xl">{w.venue}</p><p style={{ color: "var(--muted)" }}>{w.city}</p>
-              <div className="mt-5 flex justify-center gap-3">
-                <a href={mapsUrl} target="_blank" className="rounded-full px-5 py-2 text-sm text-white" style={{ background: "var(--accent)" }}>რუკაზე ნახვა</a>
-                <a href={dirUrl} target="_blank" className="rounded-full border px-5 py-2 text-sm" style={{ borderColor: "var(--accent)" }}>მარშრუტი</a>
+            {w.venue && (
+              <section className="py-16 text-center"><H2>ლოკაცია</H2>
+                <p className="text-xl leading-8">{w.venue}</p><p style={{ color: "var(--muted)" }}>{w.city}</p>
+                <div className="mt-6 flex justify-center gap-3">
+                  <a href={mapsUrl} target="_blank" className="flex h-11 items-center rounded-[10px] px-5 text-sm font-medium" style={primary}>რუკაზე ნახვა</a>
+                  <a href={dirUrl} target="_blank" className="flex h-11 items-center rounded-[10px] border px-5 text-sm font-medium" style={box}>მარშრუტი</a>
+                </div>
+              </section>
+            )}
+
+            {(c.dresscode.style || c.dresscode.text || c.dresscode.colors) && (
+              <section className="py-16 text-center"><H2>დრესკოდი</H2>
+                {c.dresscode.style && <p className="text-xl leading-8">{c.dresscode.style}</p>}
+                {c.dresscode.text && <p className="mx-auto mt-2 max-w-lg leading-7" style={{ color: "var(--muted)" }}>{c.dresscode.text}</p>}
+                {list(c.dresscode.colors).length > 0 && <ul className="mt-6 flex flex-wrap justify-center gap-5">{list(c.dresscode.colors).map((x) => <li key={x} className="text-[13px]"><span className="mx-auto mb-2 block size-12 rounded-full border" style={{ background: COLORS[x] || "#ddd", borderColor: "var(--rule)" }} />{x}</li>)}</ul>}
+                {list(c.dresscode.avoid).length > 0 && <p className="mt-6 text-sm" style={{ color: "var(--muted)" }}>გთხოვთ, მოერიდოთ: {list(c.dresscode.avoid).join(", ")}</p>}
+                {(c.dresscode.women || c.dresscode.men) && <dl className="mt-8 grid grid-cols-1 gap-6 border-t pt-6 text-left leading-6 sm:grid-cols-2" style={{ borderColor: "var(--rule)" }}>
+                  {c.dresscode.women && <div><dt className="font-medium">ქალბატონებისთვის</dt><dd className="mt-1" style={{ color: "var(--muted)" }}>{c.dresscode.women}</dd></div>}
+                  {c.dresscode.men && <div><dt className="font-medium">მამაკაცებისთვის</dt><dd className="mt-1" style={{ color: "var(--muted)" }}>{c.dresscode.men}</dd></div>}
+                </dl>}
+              </section>
+            )}
+
+            {gallery.length > 0 && (
+              <section className="py-16"><H2>გალერეა</H2>
+                <div className="columns-2 gap-2 sm:columns-3">{gallery.map((g) => <button key={g} type="button" onClick={() => setLightbox(g)} aria-label="ფოტოს გადიდება" className="mb-2 block w-full"><img src={g} alt="" className="w-full rounded-lg" loading="lazy" /></button>)}</div>
+              </section>
+            )}
+
+            <section id="rsvp" className="py-16"><H2>დასწრების დადასტურება</H2>
+              <div className="mx-auto max-w-md rounded-2xl border p-5 sm:p-6" style={{ background: "var(--card)", borderColor: "var(--rule)" }}>
+                {w.rsvp_deadline && <p className="num mb-4 text-center text-sm" style={{ color: "var(--muted)" }}>პასუხის ბოლო ვადა: {geDate(w.rsvp_deadline)}</p>}
+                {rs?.ok ? <p role="status" className="py-4 text-center text-lg">{rs.ok}</p> : answered ? (
+                  <p className="text-center leading-7">თქვენი პასუხი: <b className="font-medium">{guest!.rsvp === "yes" ? `მოვალ${guest!.rsvp_count && guest!.rsvp_count > 1 ? `, ${guest!.rsvp_count} ადამიანი` : ""}` : "ვერ მოვალ"}</b><br /><span className="text-[13px]" style={{ color: "var(--muted)" }}>ცვლილებისთვის დაუკავშირდით მასპინძლებს</span></p>
+                ) : w.closed ? <p className="text-center">პასუხების მიღება დასრულებულია</p> : (
+                  <form action={rsvpAction} className="space-y-3">
+                    <input type="hidden" name="slug" value={w.slug} /><input type="hidden" name="g" value={guest?.token || ""} /><input type="hidden" name="status" value={status} />
+                    {!guest && <input name="name" required placeholder="სახელი და გვარი" aria-label="სახელი და გვარი" autoComplete="name" className={`${field} h-11`} style={box} />}
+                    <div className="grid gap-2">
+                      {[["yes", "დიახ, დავესწრები"], ["no", "სამწუხაროდ, ვერ მოვალ"], ["maybe", "ჯერ ვერ ვიცი"]].map(([v, l]) => (
+                        <button type="button" key={v} aria-pressed={status === v} onClick={() => setStatus(v)} className="flex h-12 items-center justify-between rounded-[10px] border px-4 text-left text-base transition-colors sm:text-sm" style={status === v ? { borderColor: "var(--accent)", boxShadow: "inset 0 0 0 1px var(--accent)" } : box}>{l}{status === v && <Check size={18} strokeWidth={1.5} style={{ color: "var(--accent)" }} />}</button>
+                      ))}
+                    </div>
+                    {status === "yes" && (maxCount > 1 || !guest) && (
+                      <label className="flex items-center justify-between gap-4 text-sm leading-5">რამდენი იქნებით, თქვენი ჩათვლით?
+                        <select name="count" defaultValue={guest ? maxCount : 1} className="num h-11 w-20 shrink-0 rounded-[10px] border bg-[var(--card)] px-3 text-base sm:text-sm" style={box}>{Array.from({ length: maxCount }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
+                    )}
+                    <textarea name="note" rows={2} placeholder="შენიშვნა (არასავალდებულო)" aria-label="შენიშვნა" className={`${field} py-2.5 leading-6`} style={box} />
+                    {rs?.error && <p role="alert" className="text-sm">{rs.error}</p>}
+                    <button disabled={!status || rp} className="h-12 w-full rounded-[10px] text-base font-medium transition-opacity disabled:opacity-40" style={primary}>{rp ? "იგზავნება…" : "პასუხის გაგზავნა"}</button>
+                  </form>
+                )}
+                {telegram && <a href={telegram} target="_blank" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-[10px] border text-sm font-medium" style={box}><Send size={18} strokeWidth={1.5} style={{ color: "var(--accent)" }} />სიახლეების მიღება Telegram-ში</a>}
               </div>
             </section>
-          )}
 
-          {(c.dresscode.style || c.dresscode.text || c.dresscode.colors) && (
-            <section className="py-14 text-center"><H2>დრესკოდი</H2>
-              {c.dresscode.style && <p className="text-xl">{c.dresscode.style}</p>}
-              {c.dresscode.text && <p className="mx-auto mt-2 max-w-lg" style={{ color: "var(--muted)" }}>{c.dresscode.text}</p>}
-              {list(c.dresscode.colors).length > 0 && <div className="mt-5 flex flex-wrap justify-center gap-4">{list(c.dresscode.colors).map((x) => <div key={x} className="text-xs"><div className="mx-auto mb-1 h-10 w-10 rounded-full border" style={{ background: COLORS[x] || "#ddd" }} />{x}</div>)}</div>}
-              {list(c.dresscode.avoid).length > 0 && <p className="mt-4 text-sm" style={{ color: "var(--muted)" }}>გთხოვთ, მოერიდოთ: {list(c.dresscode.avoid).join(", ")}</p>}
-              <div className="mt-5 grid gap-3 text-left text-sm md:grid-cols-2">
-                {c.dresscode.women && <div className="rounded-2xl p-4" style={{ background: "var(--card)" }}><b>ქალბატონებისთვის</b><p style={{ color: "var(--muted)" }}>{c.dresscode.women}</p></div>}
-                {c.dresscode.men && <div className="rounded-2xl p-4" style={{ background: "var(--card)" }}><b>მამაკაცებისთვის</b><p style={{ color: "var(--muted)" }}>{c.dresscode.men}</p></div>}
-              </div>
+            <section className="py-16"><H2>მილოცვების წიგნი</H2>
+              <form action={wishAction} className="mx-auto max-w-md space-y-3 rounded-2xl border p-5 sm:p-6" style={{ background: "var(--card)", borderColor: "var(--rule)" }}>
+                <input type="hidden" name="slug" value={w.slug} />
+                <input name="name" required defaultValue={guest?.name || ""} placeholder="სახელი" aria-label="სახელი" className={`${field} h-11`} style={box} />
+                <textarea name="message" required maxLength={1000} rows={3} placeholder="თქვენი მილოცვა" aria-label="თქვენი მილოცვა" className={`${field} py-2.5 leading-6`} style={box} />
+                {ws?.ok && <p role="status" className="text-sm">{ws.ok}</p>}{ws?.error && <p role="alert" className="text-sm">{ws.error}</p>}
+                <button disabled={wp} className="h-12 w-full rounded-[10px] text-base font-medium disabled:opacity-40" style={primary}>მილოცვის გაგზავნა</button>
+              </form>
+              {wishes.length > 0 && <div className="mt-10 border-b" style={{ borderColor: "var(--rule)" }}>{wishes.map((x, i) => <blockquote key={i} className="grid gap-1 border-t py-5 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6" style={{ borderColor: "var(--rule)" }}><footer className="font-medium leading-7">{x.name}</footer><p className="leading-7" style={{ color: "var(--muted)" }}>{x.message}</p></blockquote>)}</div>}
             </section>
-          )}
 
-          {gallery.length > 0 && (
-            <section className="py-14"><H2>გალერეა</H2>
-              <div className="columns-2 gap-2 md:columns-3">{gallery.map((g) => <img key={g} src={g} alt="" onClick={() => setLightbox(g)} className="mb-2 w-full cursor-zoom-in rounded-lg" loading="lazy" />)}</div>
-            </section>
-          )}
+            {w.photos && <section className="pb-16 text-center"><Link href={`/m/?s=${w.slug}`} className="inline-flex h-12 items-center gap-2 rounded-[10px] border px-5 text-sm font-medium" style={box}><Camera size={18} strokeWidth={1.5} style={{ color: "var(--accent)" }} />გააზიარეთ ფოტოები ქორწილიდან</Link></section>}
+          </div>
 
-          <section id="rsvp" className="py-14"><H2>დასწრების დადასტურება</H2>
-            <div className="mx-auto max-w-md rounded-2xl p-6" style={{ background: "var(--card)" }}>
-              {w.rsvp_deadline && <p className="mb-3 text-center text-sm" style={{ color: "var(--muted)" }}>გთხოვთ, უპასუხოთ {w.rsvp_deadline}-მდე</p>}
-              {rs?.ok ? <p className="text-center text-lg">{rs.ok}</p> : answered ? (
-                <p className="text-center">თქვენი პასუხი: <b>{guest!.rsvp === "yes" ? `მოვალ ✅${guest!.rsvp_count && guest!.rsvp_count > 1 ? ` (${guest!.rsvp_count})` : ""}` : "ვერ მოვალ"}</b><br /><span className="text-xs" style={{ color: "var(--muted)" }}>ცვლილებისთვის დაუკავშირდით მასპინძლებს</span></p>
-              ) : w.closed ? <p className="text-center">პასუხების მიღება დასრულებულია</p> : (
-                <form action={rsvpAction} className="space-y-3">
-                  <input type="hidden" name="slug" value={w.slug} /><input type="hidden" name="g" value={guest?.token || ""} /><input type="hidden" name="status" value={status} />
-                  {!guest && <input name="name" required placeholder="სახელი და გვარი *" className="w-full rounded-xl border bg-transparent px-3 py-2.5 outline-none" style={{ borderColor: "var(--muted)" }} />}
-                  <div className="grid gap-2">
-                    {[["yes", "დიახ, დავესწრები"], ["no", "სამწუხაროდ, ვერ მოვალ"], ["maybe", "ჯერ ვერ ვიცი"]].map(([v, l]) => (
-                      <button type="button" key={v} onClick={() => setStatus(v)} className="rounded-xl border px-3 py-2.5 text-sm transition" style={{ borderColor: status === v ? "var(--accent)" : "var(--muted)", background: status === v ? "color-mix(in srgb,var(--accent) 15%,transparent)" : "transparent" }}>{l}</button>
-                    ))}
-                  </div>
-                  {status === "yes" && (maxCount > 1 || !guest) && (
-                    <label className="flex items-center justify-between text-sm">რამდენი იქნებით (თქვენი ჩათვლით)?
-                      <select name="count" defaultValue={guest ? maxCount : 1} className="rounded-lg border bg-transparent px-2 py-1" style={{ borderColor: "var(--muted)" }}>{Array.from({ length: maxCount }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
-                  )}
-                  <textarea name="note" rows={2} placeholder="შენიშვნა (არასავალდებულო)" className="w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none" style={{ borderColor: "var(--muted)" }} />
-                  {rs?.error && <p className="text-sm text-red-600">{rs.error}</p>}
-                  <button disabled={!status || rp} className="w-full rounded-xl py-3 text-white disabled:opacity-40" style={{ background: "var(--accent)" }}>{rp ? "იგზავნება…" : "პასუხის გაგზავნა"}</button>
-                </form>
-              )}
-              {telegram && <a href={telegram} target="_blank" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#229ED9] py-2.5 text-sm text-white">✈️ სიახლეების მიღება Telegram-ში</a>}
-            </div>
-          </section>
-
-          <section className="py-14"><H2>მილოცვების წიგნი</H2>
-            <form action={wishAction} className="mx-auto max-w-md space-y-2 rounded-2xl p-6" style={{ background: "var(--card)" }}>
-              <input type="hidden" name="slug" value={w.slug} />
-              <input name="name" required defaultValue={guest?.name || ""} placeholder="სახელი" className="w-full rounded-xl border bg-transparent px-3 py-2.5 outline-none" style={{ borderColor: "var(--muted)" }} />
-              <textarea name="message" required maxLength={1000} rows={3} placeholder="თქვენი მილოცვა…" className="w-full rounded-xl border bg-transparent px-3 py-2 outline-none" style={{ borderColor: "var(--muted)" }} />
-              {ws?.ok && <p className="text-sm">{ws.ok}</p>}{ws?.error && <p className="text-sm text-red-600">{ws.error}</p>}
-              <button disabled={wp} className="w-full rounded-xl py-2.5 text-white" style={{ background: "var(--accent)" }}>მილოცვის გაგზავნა</button>
-            </form>
-            {wishes.length > 0 && <div className="mt-6 grid gap-3 md:grid-cols-2">{wishes.map((x, i) => <blockquote key={i} className="rounded-2xl p-4" style={{ background: "var(--card)" }}><p>„{x.message}“</p><footer className="mt-2 text-sm" style={{ color: "var(--muted)" }}>— {x.name}</footer></blockquote>)}</div>}
-          </section>
-
-          {w.photos && <section className="py-10 text-center"><Link href={`/m/?s=${w.slug}`} className="rounded-full border px-5 py-2 text-sm" style={{ borderColor: "var(--accent)" }}>📸 გააზიარეთ ფოტოები ქორწილიდან</Link></section>}
-
-          <footer className="pt-10 text-center">
-            <p style={{ color: "var(--muted)" }}>{c.closing}</p>
-            <p className="mt-1 text-2xl" style={{ fontFamily: "var(--head)" }}>{w.partner1} & {w.partner2}</p>
+          <footer>
+            <Cloth className="pb-16 text-center" style={clothStyle}>
+              <Hem />
+              <p className="mt-14 opacity-85">{c.closing}</p>
+              <p className="mt-2 px-5 text-[32px] leading-10" style={{ fontFamily: "var(--head)" }}>{names}</p>
+            </Cloth>
           </footer>
         </main>
       )}
-      {lightbox && <div onClick={() => setLightbox(null)} className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4"><img src={lightbox} alt="" className="max-h-full max-w-full rounded" /></div>}
+      {lightbox && <button type="button" onClick={() => setLightbox(null)} aria-label="დახურვა" className="fixed inset-0 z-50 grid w-full place-items-center bg-black/85 p-4"><img src={lightbox} alt="" className="max-h-[calc(100svh-32px)] max-w-full rounded" /></button>}
     </div>
   );
 }

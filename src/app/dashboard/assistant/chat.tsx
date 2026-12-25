@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { ask, type Msg as M } from "@/lib/assistant";
 import { useWedding } from "@/lib/session";
 
@@ -8,7 +9,7 @@ const SUGGEST = ["ვინ არ უპასუხა ჯერ?", "რა �
 
 function Text({ s }: { s: string }) {
   const parts = s.split(/(\/dashboard[\w/-]*)/g);
-  return <>{parts.map((p, i) => p.startsWith("/dashboard") ? <Link key={i} href={p} className="text-rose-brand underline">{p}</Link> : p)}</>;
+  return <>{parts.map((p, i) => p.startsWith("/dashboard") ? <Link key={i} href={p} className="link">{p}</Link> : p)}</>;
 }
 
 export default function Chat({ ai }: { ai: boolean }) {
@@ -24,18 +25,23 @@ export default function Chat({ ai }: { ai: boolean }) {
     setMsgs([...next, { role: "assistant", content: a }]); setBusy(false);
   }
   return (
-    <div className="card flex h-[70vh] flex-col p-0">
-      {!ai && <p className="rounded-t-2xl bg-amber-50 px-4 py-2 text-xs text-amber-800">ANTHROPIC_API_KEY არ არის დამატებული (Supabase → Edge Functions → Secrets) — ასისტენტი მარტივ რეჟიმში მუშაობს (სტატისტიკა საკვანძო სიტყვებით).</p>}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
-        {msgs.length === 0 && <div className="flex flex-wrap gap-2">{SUGGEST.map((s) => <button key={s} onClick={() => send(s)} className="btn-ghost btn-sm">{s}</button>)}</div>}
-        {msgs.map((m, i) => <div key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${m.role === "user" ? "ml-auto bg-rose-brand text-white" : "bg-stone-100"}`}>{m.role === "assistant" ? <Text s={m.content} /> : m.content}</div>)}
-        {busy && <div className="w-16 rounded-2xl bg-stone-100 px-4 py-2 text-sm">…</div>}
-        <div ref={end} />
+    <section className="card flex h-[calc(100svh-272px)] min-h-[420px] flex-col overflow-hidden p-0 md:h-[calc(100svh-168px)]">
+      {!ai && <p className="border-b border-line bg-raised px-5 py-2.5 text-[13px] leading-5 text-soft">ასისტენტი მარტივ რეჟიმში მუშაობს და სტატისტიკას საკვანძო სიტყვებით პასუხობს. სრული რეჟიმისთვის დაამატეთ <code>ANTHROPIC_API_KEY</code> Supabase-ში: Edge Functions → Secrets.</p>}
+      <div className="flex-1 overflow-y-auto p-5">
+        <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-4">
+          {msgs.length === 0 && (
+            <div className="my-auto"><h2 className="h2">რით დავიწყოთ</h2>
+              <ul className="mt-3 divide-y divide-line border-y border-line">{SUGGEST.map((s) => <li key={s}><button onClick={() => send(s)} className="group flex h-12 w-full items-center justify-between text-left text-sm text-soft transition-colors hover:text-ink">{s}<ArrowRight size={16} strokeWidth={1.5} className="text-faint" /></button></li>)}</ul></div>
+          )}
+          {msgs.map((m, i) => <div key={i} data-role={m.role} className={`whitespace-pre-wrap text-sm leading-6 ${m.role === "user" ? "ml-auto max-w-[85%] rounded-xl rounded-br bg-raised px-4 py-2.5" : "max-w-prose"}`}>{m.role === "assistant" ? <Text s={m.content} /> : m.content}</div>)}
+          {busy && <p className="text-sm text-faint">ვამოწმებ…</p>}
+          <div ref={end} />
+        </div>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(q); }} className="flex gap-2 border-t border-stone-200 p-3">
-        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="დაწერეთ კითხვა…" />
+      <form onSubmit={(e) => { e.preventDefault(); send(q); }} className="border-t border-line p-3"><div className="mx-auto flex max-w-3xl gap-2">
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="დაწერეთ კითხვა" aria-label="კითხვა" />
         <button className="btn" disabled={busy}>გაგზავნა</button>
-      </form>
-    </div>
+      </div></form>
+    </section>
   );
 }

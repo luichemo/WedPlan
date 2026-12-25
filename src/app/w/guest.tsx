@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Loading from "@/components/Loading";
+import { Cloth, Medallion, Paper } from "@/components/Print";
 import { rpc } from "@/lib/supabase";
 import { useQuery } from "@/lib/data";
 import { mediaUrl } from "@/lib/media";
@@ -24,7 +25,12 @@ const load = (slug: string, token: string, password: string | null) =>
   rpc<Answer>("get_invitation", { p_slug: slug || null, p_token: token || null, p_password: password });
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <div className="grid min-h-screen place-items-center p-6 text-center font-serif text-xl">{children}</div>;
+  return (
+    <Cloth className="grid min-h-svh place-items-center p-6">
+      <Medallion className="absolute left-1/2 top-1/2 -z-10 w-[max(760px,110vmin)] -translate-x-1/2 -translate-y-1/2" />
+      <Paper className="paper w-full max-w-[340px] px-4 py-12 text-center font-serif text-lg leading-8" width={30}>{children}</Paper>
+    </Cloth>
+  );
 }
 
 export default function Guest() {
@@ -35,8 +41,8 @@ export default function Guest() {
   useEffect(() => { if (title) document.title = title; }, [title]);
 
   if (!data) return <Loading error={error} />;
-  if (data.state === "not_found") return <Message>მოსაწვევი ვერ მოიძებნა. გადაამოწმეთ ბმული 💌</Message>;
-  if (data.state === "preparing") return <Message>მოსაწვევი ჯერ მზადდება 💌</Message>;
+  if (data.state === "not_found") return <Message>მოსაწვევი ვერ მოიძებნა. გადაამოწმეთ ბმული.</Message>;
+  if (data.state === "preparing") return <Message>მოსაწვევი ჯერ მზადდება</Message>;
   if (data.state === "locked") return (
     <PasswordGate names={data.names} unlock={async (password) => {
       const ok = (await load(slug, token, password)).state === "ok";

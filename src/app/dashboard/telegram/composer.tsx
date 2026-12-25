@@ -1,12 +1,13 @@
 "use client";
 import { useActionState, useState } from "react";
+import { Send } from "lucide-react";
 import { sendBroadcast, setupWebhook, type SendState } from "@/lib/actions/telegram";
 
 const TEMPLATES = [
-  { name: "მოსაწვევი", rsvp: true, text: "ძვირფასო {name}, სიხარულით გეპატიჟებით ჩვენს ქორწილში! 💍\n📅 {date}\n📍 {venue}\n\nგთხოვთ, დაადასტუროთ დასწრება ქვემოთ ღილაკით." },
-  { name: "RSVP შეხსენება", rsvp: true, text: "{name}, შეგახსენებთ — ჯერ არ დაგვიდასტურებია, შეძლებთ თუ არა მოსვლას. გთხოვთ, უპასუხოთ ღილაკით 🙏" },
-  { name: "დღით ადრე", rsvp: false, text: "{name}, ხვალ ჩვენი დღეა! 🥂\n📍 {venue}\nდეტალები და მარშრუტი მოსაწვევშია. გელოდებით!" },
-  { name: "მადლობა", rsvp: false, text: "{name}, დიდი მადლობა, რომ ჩვენთან ერთად იყავით ❤️ ფოტოებს მალე გაგიზიარებთ!" },
+  { name: "მოსაწვევი", rsvp: true, text: "ძვირფასო {name}, სიხარულით გეპატიჟებით ჩვენს ქორწილში.\n\nთარიღი: {date}\nადგილი: {venue}\n\nგთხოვთ, დაადასტუროთ დასწრება ქვემოთ ღილაკით." },
+  { name: "შეხსენება", rsvp: true, text: "{name}, შეგახსენებთ: ჯერ არ დაგვიდასტურებიათ, შეძლებთ თუ არა მოსვლას. გთხოვთ, გვიპასუხოთ ღილაკით." },
+  { name: "დღით ადრე", rsvp: false, text: "{name}, ხვალ ჩვენი დღეა.\n\nადგილი: {venue}\n\nდეტალები და მარშრუტი მოსაწვევშია. გელოდებით." },
+  { name: "მადლობა", rsvp: false, text: "{name}, დიდი მადლობა, რომ ჩვენთან ერთად იყავით. ფოტოებს მალე გაგიზიარებთ." },
 ];
 
 export default function Composer({ audiences, groups, linked, weddingDate, venue, webhookNeeded }: { audiences: Record<string, string>; groups: string[]; linked: number; weddingDate: string; venue: string; webhookNeeded: boolean }) {
@@ -14,35 +15,41 @@ export default function Composer({ audiences, groups, linked, weddingDate, venue
   const [wh, whAction, whPending] = useActionState<SendState>(setupWebhook, undefined);
   const [text, setText] = useState(TEMPLATES[0].text);
   const [rsvp, setRsvp] = useState(true);
+  const [link, setLink] = useState(true);
   const preview = text.replaceAll("{name}", "ნინო").replaceAll("{date}", weddingDate || "—").replaceAll("{venue}", venue || "—").replaceAll("{link}", "https://…");
+  const key = "flex h-9 items-center justify-center rounded-lg bg-white text-[13px] text-print shadow-[0_0_0_1px_var(--color-line)]";
   return (
-    <div className="card space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">შეტყობინების გაგზავნა</h2>
+    <section className="card space-y-4">
+      <h2 className="h2">შეტყობინების გაგზავნა</h2>
+      {webhookNeeded && <form action={whAction} className="note flex flex-wrap items-center justify-between gap-3 text-ink">ბოტი ჯერ არ არის ჩართული და სტუმრებს ვერ პასუხობს<button className="btn btn-sm" disabled={whPending}>{whPending ? "ირთვება…" : "ბოტის ჩართვა"}</button></form>}
+      {wh?.ok && <p role="status" className="text-sm text-good">{wh.ok}</p>}{wh?.error && <p role="alert" className="text-sm text-bad">{wh.error}</p>}
+      <div className="flex flex-wrap gap-2">
+        {TEMPLATES.map((t) => <button type="button" key={t.name} onClick={() => { setText(t.text); setRsvp(t.rsvp); }} className={`btn-ghost btn-sm ${text === t.text ? "border-print text-print" : ""}`}>{t.name}</button>)}
       </div>
-      {webhookNeeded && <form action={whAction} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">ბოტი ჯერ არ არის ჩართული და სტუმრებს ვერ პასუხობს.<button className="btn btn-sm" disabled={whPending}>{whPending ? "ირთვება…" : "ბოტის ჩართვა"}</button></form>}
-      {wh?.ok && <p className="text-xs text-emerald-700">{wh.ok}</p>}{wh?.error && <p className="text-xs text-red-600">{wh.error}</p>}
-      <div className="flex flex-wrap gap-1">
-        {TEMPLATES.map((t) => <button type="button" key={t.name} onClick={() => { setText(t.text); setRsvp(t.rsvp); }} className="btn-ghost btn-sm">{t.name}</button>)}
-      </div>
-      <form action={action} className="space-y-3">
-        <textarea name="text" rows={6} className="input" value={text} onChange={(e) => setText(e.target.value)} />
-        <p className="text-xs text-stone-500">ცვლადები: <code>{"{name}"}</code> <code>{"{date}"}</code> <code>{"{venue}"}</code> <code>{"{link}"}</code> — თითო სტუმარს თავისი მნიშვნელობით ჩაესმება.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <select name="audience" className="input">
+      <form action={action} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
+        <div className="space-y-4">
+          <div><textarea name="text" rows={9} aria-label="ტექსტი" className="input" value={text} onChange={(e) => setText(e.target.value)} />
+            <p className="mt-2 text-[13px] leading-5 text-faint">{["{name}", "{date}", "{venue}", "{link}"].map((v) => <code key={v} className="mr-1 rounded bg-raised px-1.5 py-0.5 text-ink">{v}</code>)} თითო სტუმარს თავისი მნიშვნელობით ჩაესმება</p></div>
+          <select name="audience" aria-label="ვის ეგზავნება" className="input">
             {Object.entries(audiences).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             {groups.map((g) => <option key={g} value={`group:${g}`}>ჯგუფი: {g}</option>)}
           </select>
-          <div className="space-y-1 text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" name="with_rsvp" checked={rsvp} onChange={(e) => setRsvp(e.target.checked)} /> RSVP ღილაკები</label>
-            <label className="flex items-center gap-2"><input type="checkbox" name="with_link" defaultChecked /> მოსაწვევის ღილაკი</label>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <label className="check"><input type="checkbox" name="with_rsvp" checked={rsvp} onChange={(e) => setRsvp(e.target.checked)} />პასუხის ღილაკები</label>
+            <label className="check"><input type="checkbox" name="with_link" checked={link} onChange={(e) => setLink(e.target.checked)} />მოსაწვევის ღილაკი</label>
           </div>
         </div>
-        <div className="rounded-xl bg-sky-50 p-3 text-sm"><p className="mb-1 text-xs text-sky-700">წინასწარი ნახვა</p><p className="whitespace-pre-wrap">{preview}</p></div>
-        {state?.ok && <p className="text-sm text-emerald-700">{state.ok}</p>}{state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-        <button className="btn w-full" disabled={pending || linked === 0}>{pending ? "იგზავნება…" : `✈️ გაგზავნა`}</button>
-        {linked === 0 && <p className="text-center text-xs text-stone-500">ჯერ არცერთი სტუმარი არ არის მიბმული</p>}
+        <div className="flex flex-col rounded-xl bg-raised p-4 text-sm">
+          <p className="mb-3 text-[13px] text-faint">წინასწარი ნახვა</p>
+          <p className="whitespace-pre-wrap break-words rounded-xl rounded-bl bg-white p-3 leading-6 shadow-[0_0_0_1px_var(--color-line)]">{preview}</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">{rsvp && <><span className={key}>მოვალ</span><span className={key}>ვერ მოვალ</span><span className={`${key} ${link ? "" : "col-span-2"}`}>ჯერ ვერ ვიცი</span></>}{link && <span className={`${key} ${rsvp ? "" : "col-span-2"}`}>მოსაწვევი</span>}</div>
+        </div>
+        <div className="space-y-3 md:col-span-2">
+          {state?.ok && <p role="status" className="text-sm text-good">{state.ok}</p>}{state?.error && <p role="alert" className="text-sm text-bad">{state.error}</p>}
+          <button className="btn w-full" disabled={pending || linked === 0}>{pending ? "იგზავნება…" : <><Send size={16} strokeWidth={1.5} />გაგზავნა</>}</button>
+          {linked === 0 && <p className="text-center text-[13px] text-faint">ჯერ არცერთი სტუმარი არ არის მიბმული</p>}
+        </div>
       </form>
-    </div>
+    </section>
   );
 }

@@ -5,16 +5,16 @@ import { moderateWish } from "@/lib/actions/invitation";
 export default function Wishes({ wishes }: { wishes: { id: number; name: string; message: string; hidden: boolean }[] }) {
   const [, start] = useTransition();
   return (
-    <div className="card">
-      <h2 className="font-semibold">მილოცვები ({wishes.length})</h2>
-      {wishes.length === 0 ? <p className="mt-2 text-sm text-stone-500">ჯერ მილოცვები არ არის</p> : (
-        <ul className="mt-3 divide-y divide-stone-100 text-sm">{wishes.map((x) => (
-          <li key={x.id} className={`flex gap-3 py-2 ${x.hidden ? "opacity-50" : ""}`}>
-            <div className="flex-1"><p className="font-medium">{x.name}</p><p className="text-stone-700">{x.message}</p></div>
-            <button onClick={() => start(() => moderateWish(x.id, !x.hidden))} className="text-xs text-stone-500 hover:underline">{x.hidden ? "გამოჩენა" : "დამალვა"}</button>
+    <section className="card">
+      <h2 className="h2">მილოცვები <span className="num font-normal text-faint">{wishes.length}</span></h2>
+      {wishes.length === 0 ? <p className="mt-2 text-sm text-soft">ჯერ მილოცვები არ არის</p> : (
+        <ul className="mt-2 divide-y divide-line text-sm">{wishes.map((x) => (
+          <li key={x.id} className="flex items-start gap-4 py-3">
+            <div className={`min-w-0 flex-1 leading-6 ${x.hidden ? "text-faint" : ""}`}><p className="font-medium">{x.name}</p><p className={x.hidden ? "" : "text-soft"}>{x.message}</p></div>
+            <button onClick={() => start(() => moderateWish(x.id, !x.hidden))} className="btn-ghost btn-sm">{x.hidden ? "გამოჩენა" : "დამალვა"}</button>
           </li>
         ))}</ul>
       )}
-    </div>
+    </section>
   );
 }

@@ -41,3 +41,13 @@ export function weddingStats(w: Wedding, d: Awaited<ReturnType<typeof loadAll>>)
     days: daysUntil(w.date),
   };
 }
+
+/** Chairs of one table, in the order they are drawn: confirmed, waiting for an answer, free, over the limit. */
+export function tableSeats(t: SeatTable, guests: { name: string; rsvp: string; seats: number; table_id: number | null }[]) {
+  const here = guests.filter((g) => g.table_id === t.id);
+  const taken = [...here.filter((g) => g.rsvp === "yes"), ...here.filter((g) => g.rsvp !== "yes")]
+    .flatMap((g) => Array.from({ length: g.seats }, () => ({ name: g.name, state: g.rsvp === "yes" ? "yes" as const : "wait" as const })));
+  const seats: { name?: string; state: "yes" | "wait" | "free" | "over" }[] = taken.map((s, i) => (i < t.capacity ? s : { ...s, state: "over" as const }));
+  while (seats.length < t.capacity) seats.push({ state: "free" });
+  return { seats, used: taken.length, yes: taken.filter((s) => s.state === "yes").length };
+}

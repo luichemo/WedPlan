@@ -18,7 +18,7 @@ export async function saveInvitation(_: SaveState, f: FormData): Promise<SaveSta
     }).eq("id", wedding().id));
   } catch (e) { return { error: (e as Error).message }; }
   await refresh();
-  return { ok: "შენახულია ✓" };
+  return { ok: "შენახულია" };
 }
 
 export async function addGalleryPhotos(files: File[]) {

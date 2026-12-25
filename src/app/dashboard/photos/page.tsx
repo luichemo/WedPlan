@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
+import { Download } from "lucide-react";
 import QR from "qrcode";
 import Loading from "@/components/Loading";
+import { Head } from "@/components/Page";
+import { Paper } from "@/components/Print";
 import { useQuery } from "@/lib/data";
 import { useWedding } from "@/lib/session";
 import { mediaUrl } from "@/lib/media";
@@ -25,7 +28,7 @@ function ZipButton({ photos }: { photos: Photo[] }) {
     }
     try { saveFile("wedding-photos.zip", await downloadZip(files()).blob()); setMsg(""); } catch { setMsg("ვერ ჩამოიტვირთა, სცადეთ ხელახლა"); }
   }
-  return <button onClick={run} disabled={!list.length || msg.endsWith("…")} className="btn-ghost disabled:opacity-50">⬇️ ფოტოები არქივად {msg}</button>;
+  return <button onClick={run} disabled={!list.length || msg.endsWith("…")} className="btn-ghost"><Download size={16} strokeWidth={1.5} />ფოტოები არქივად {msg}</button>;
 }
 
 export default function PhotosPage() {
@@ -40,23 +43,33 @@ export default function PhotosPage() {
   const { photos, qr, qrTable } = data;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="h1">სტუმრების ფოტოები</h1><p className="text-sm text-stone-600">{photos.length} ფაილი · მოლოდინში {photos.filter((p) => !p.approved).length}</p></div>
-        <ZipButton photos={photos} />
-      </div>
-      {!w.published && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">ატვირთვა იმუშავებს მოსაწვევის გამოქვეყნების შემდეგ.</p>}
-      <div className="grid gap-4 md:grid-cols-3">
-        <form action={photoSettings} className="card space-y-3">
-          <h2 className="font-semibold">პარამეტრები</h2>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={!!w.photos_enabled} /> ატვირთვა ჩართულია</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto" defaultChecked={!!w.photos_auto} /> ავტომატური გამოქვეყნება (გამორთვისას — თქვენი დამტკიცებით)</label>
-          <button className="btn-ghost w-full">შენახვა</button>
-          <p className="text-xs text-stone-500">ქორწილიდან 14 დღის შემდეგ ატვირთვა ავტომატურად იკეტება.</p>
+      <Head title="სტუმრების ფოტოები" sub={`${photos.length} ფაილი · მოლოდინში ${photos.filter((p) => !p.approved).length}`}><ZipButton photos={photos} /></Head>
+      {!w.published && <p className="note">ატვირთვა იმუშავებს მოსაწვევის გამოქვეყნების შემდეგ</p>}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <form action={photoSettings} className="card flex flex-col gap-4">
+          <h2 className="h2">პარამეტრები</h2>
+          <label className="check"><input type="checkbox" name="enabled" defaultChecked={!!w.photos_enabled} />ატვირთვა ჩართულია</label>
+          <label className="check items-start leading-5"><input type="checkbox" className="mt-0.5" name="auto" defaultChecked={!!w.photos_auto} /><span>ავტომატური გამოქვეყნება<span className="block text-[13px] text-faint">გამორთვისას ფოტო თქვენი დამტკიცებით ჩნდება</span></span></label>
+          <p className="text-[13px] leading-5 text-faint">ქორწილიდან 14 დღის შემდეგ ატვირთვა ავტომატურად იკეტება.</p>
+          <button className="btn-ghost mt-auto self-start">შენახვა</button>
         </form>
-        <div className="card text-center"><h2 className="font-semibold">ფოტოების QR</h2><img src={qr} alt="" className="mx-auto mt-2 w-36" /><a href={qr} download="photos-qr.png" className="text-xs text-rose-brand">ჩამოტვირთვა</a><p className="mt-1 break-all text-[11px] text-stone-500">{momentsUrl(w.slug)}</p></div>
-        <div className="card text-center"><h2 className="font-semibold">„იპოვე მაგიდა“ QR</h2><img src={qrTable} alt="" className="mx-auto mt-2 w-36" /><a href={qrTable} download="table-qr.png" className="text-xs text-rose-brand">ჩამოტვირთვა</a><p className="mt-1 break-all text-[11px] text-stone-500">{tableUrl(w.slug)}</p></div>
+        <section className="card grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <Code title="ფოტოების QR" text="გაგვიზიარეთ თქვენი კადრები" src={qr} file="photos-qr.png" url={momentsUrl(w.slug)} />
+          <Code title="მაგიდის QR" text="იპოვეთ თქვენი მაგიდა" src={qrTable} file="table-qr.png" url={tableUrl(w.slug)} />
+        </section>
       </div>
       <Grid photos={photos} />
+    </div>
+  );
+}
+
+function Code({ title, text, src, file, url }: { title: string; text: string; src: string; file: string; url: string }) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-4">
+      <h2 className="h2">{title}</h2>
+      <Paper width={20} className="w-48 self-center bg-white px-2 pb-3 pt-1 text-center"><img src={src} alt={title} className="w-full" /><p className="font-serif text-[13px] leading-5 text-print">{text}</p></Paper>
+      <div className="mt-auto w-full"><a href={url} target="_blank" className="block truncate text-[13px] text-faint underline-offset-4 hover:underline">{url.replace(/^https?:\/\//, "")}</a>
+        <a href={src} download={file} className="btn-ghost btn-sm mt-3"><Download size={16} strokeWidth={1.5} />ჩამოტვირთვა</a></div>
     </div>
   );
 }

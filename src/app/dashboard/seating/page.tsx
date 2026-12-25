@@ -1,5 +1,7 @@
 "use client";
+import { Plus } from "lucide-react";
 import Loading from "@/components/Loading";
+import { Head } from "@/components/Page";
 import { useQuery } from "@/lib/data";
 import { useWedding } from "@/lib/session";
 import { guestsOf, seatsOf, tablesOf } from "@/lib/stats";
@@ -18,19 +20,15 @@ export default function SeatingPage() {
   const cap = tables.reduce((a, t) => a + t.capacity, 0);
   const need = guests.reduce((a, g) => a + g.seats, 0);
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="h1">მაგიდების განლაგება</h1>
-          <p className="text-sm text-stone-600">{tables.length} მაგიდა · {cap} ადგილი · საჭიროა {need} ადგილი {cap < need && <span className="text-red-600">(აკლია {need - cap})</span>}</p>
-        </div>
-        <form action={addTables} className="flex flex-wrap items-end gap-2">
-          <div><label className="label">რაოდენობა</label><input name="count" type="number" min="1" defaultValue={1} className="input w-20" /></div>
-          <div><label className="label">ადგილები</label><input name="capacity" type="number" min="1" defaultValue={10} className="input w-20" /></div>
-          <div><label className="label">ფორმა</label><select name="shape" className="input w-auto"><option value="round">მრგვალი</option><option value="rect">მართკუთხა</option><option value="long">გრძელი (სუფრა)</option></select></div>
-          <button className="btn">+ მაგიდა</button>
+    <div className="space-y-6">
+      <Head title="მაგიდების განლაგება" sub={<>{tables.length} მაგიდა · {cap} ადგილი · საჭიროა {need} ადგილი{cap < need && <span className="text-bad"> (აკლია {need - cap})</span>}</>}>
+        <form action={addTables} className="flex flex-wrap items-end gap-3">
+          <div><label className="label" htmlFor="count">რაოდენობა</label><input id="count" name="count" type="number" min="1" defaultValue={1} className="input w-24" /></div>
+          <div><label className="label" htmlFor="capacity">ადგილები</label><input id="capacity" name="capacity" type="number" min="1" defaultValue={10} className="input w-24" /></div>
+          <div><label className="label" htmlFor="shape">ფორმა</label><select id="shape" name="shape" className="input w-40"><option value="round">მრგვალი</option><option value="rect">მართკუთხა</option><option value="long">გრძელი სუფრა</option></select></div>
+          <button className="btn"><Plus size={16} strokeWidth={1.5} />მაგიდა</button>
         </form>
-      </div>
+      </Head>
       <Board tables={tables} guests={guests} />
     </div>
   );

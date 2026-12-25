@@ -1,5 +1,7 @@
 "use client";
+import { ExternalLink } from "lucide-react";
 import Loading from "@/components/Loading";
+import { Dot, Head } from "@/components/Page";
 import { useQuery } from "@/lib/data";
 import { useWedding } from "@/lib/session";
 import { must, sb } from "@/lib/supabase";
@@ -25,10 +27,9 @@ export default function InvitationPage() {
   const { content, theme } = withDefaults(w);
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="h1">ონლაინ მოსაწვევი</h1><p className="text-sm text-stone-600">{w.published ? "🟢 გამოქვეყნებულია" : "⚪ მონახაზი"} · პერსონალური მოსაწვევი გახსნა {views} სტუმარმა</p></div>
-        <a href={url} target="_blank" className="btn-ghost">👁 ნახვა</a>
-      </div>
+      <Head title="ონლაინ მოსაწვევი" sub={<><Dot tone={w.published ? "good" : "quiet"} />{" "}{w.published ? "გამოქვეყნებულია" : "მონახაზი"} · პერსონალური მოსაწვევი გახსნა {views} სტუმარმა</>}>
+        <a href={url} target="_blank" className="btn-ghost">ნახვა<ExternalLink size={16} strokeWidth={1.5} /></a>
+      </Head>
       <Editor w={{ partner1: w.partner1, partner2: w.partner2, date: w.date, time: w.time, venue: w.venue, city: w.city, map_url: w.map_url, rsvp_deadline: w.rsvp_deadline, published: w.published, password: w.password }}
         content={content} theme={theme} gallery={gallery} url={url} qr={qr} />
       <Wishes wishes={wishes} />
