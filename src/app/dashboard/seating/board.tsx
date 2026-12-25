@@ -40,7 +40,7 @@ export default function Board({ tables, guests }: { tables: T[]; guests: G[] }) 
         <div className="relative mt-3"><Search size={16} strokeWidth={1.5} className="pointer-events-none absolute left-3 top-3 text-faint" /><input className="input pl-9" placeholder="ძებნა ან ჯგუფი" aria-label="ძებნა ან ჯგუფი" value={filter} onChange={(e) => setFilter(e.target.value)} list="sg" /></div>
         <datalist id="sg">{groups.map((g) => <option key={g} value={g} />)}</datalist>
         <div className="mt-3 flex max-h-[52vh] flex-wrap gap-1.5 overflow-y-auto">{unseated.map((g) => <Chip key={g.id} g={g} />)}</div>
-        <p className="mt-4 text-[13px] leading-5 text-faint">გადაათრიეთ სტუმარი მაგიდაზე. თანმხლებები ავტომატურად მიჰყვებიან.</p>
+        <p className="mt-4 text-[13px] leading-5 text-faint">გადაიყვანეთ სტუმარი მაგიდაზე. თანმხლებები ავტომატურად მიჰყვებიან.</p>
       </section>
       <div>
         {tables.length > 0 && <SeatKey className="mb-4 lg:mb-3" />}

@@ -43,7 +43,7 @@ export const BUDGET_CATEGORIES = [
   "სილამაზე", "ბეჭდები", "ტორტი", "ტრანსპორტი", "მოსაწვევი / ბეჭდვა", "თაფლობის თვე", "სხვა",
 ];
 
-export const GROUPS_DEFAULT = ["ოჯახი", "ნათესავები", "მეგობრები", "კოლეგები"];
+export const GROUPS_DEFAULT = ["ოჯახი", "ნათესავები", "მეგობრები", "კოლეგები", "მეზობლები"];
 
 /** Recommended checklist: months before the wedding. */
 export const CHECKLIST_TEMPLATE: { title: string; months: number; priority: "high" | "medium" | "low" }[] = [
