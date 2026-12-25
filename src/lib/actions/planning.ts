@@ -14,7 +14,7 @@ export const addBudgetItem = (f: FormData) => mutate(async () => {
     wedding_id: wedding().id, category: text(f, "category") || "სხვა", title, planned: num(f.get("planned")), actual: num(f.get("actual")), paid: !!f.get("paid"), note: text(f, "note") || null,
   }));
 });
-export const updateBudgetItem = (id: number, patch: Partial<Pick<Item, "planned" | "actual" | "paid" | "title">>) =>
+export const updateBudgetItem = (id: number, patch: Partial<Pick<Item, "planned" | "actual" | "paid" | "title" | "note">>) =>
   mutate(() => must(sb.from("budget_items").update(patch).eq("id", id)));
 export const deleteBudgetItem = (id: number) => mutate(() => must(sb.from("budget_items").delete().eq("id", id)));
 
