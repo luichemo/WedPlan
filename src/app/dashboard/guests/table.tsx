@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import type { GuestRow } from "@/lib/stats";
-import { deleteGuest, setGuestRsvp, unlockRsvp, updateGuest } from "@/app/actions/guests";
+import type { GuestRow } from "@/lib/types";
+import { guestUrl } from "@/lib/util";
+import { deleteGuest, setGuestRsvp, unlockRsvp, updateGuest } from "@/lib/actions/guests";
 
 const RSVP: Record<string, [string, string]> = {
   pending: ["უპასუხო", "bg-stone-100 text-stone-600"], yes: ["მოდის", "bg-emerald-100 text-emerald-700"],
@@ -9,7 +10,7 @@ const RSVP: Record<string, [string, string]> = {
 };
 const SIDE: Record<string, string> = { bride: "პატარძალი", groom: "სასიძო", both: "საერთო" };
 
-export default function GuestTable({ guests, tables, groups, inviteBase, bot, published }: { guests: GuestRow[]; tables: { id: number; name: string }[]; groups: string[]; inviteBase: string; bot: string | null; published: boolean }) {
+export default function GuestTable({ guests, tables, groups, bot, published }: { guests: GuestRow[]; tables: { id: number; name: string }[]; groups: string[]; bot: string | null; published: boolean }) {
   const [q, setQ] = useState(""); const [group, setGroup] = useState(""); const [rsvp, setRsvp] = useState(""); const [side, setSide] = useState("");
   const [edit, setEdit] = useState<number | null>(null); const [copied, setCopied] = useState(""); const [, start] = useTransition();
   const tname = Object.fromEntries(tables.map((t) => [t.id, t.name]));
@@ -60,7 +61,7 @@ export default function GuestTable({ guests, tables, groups, inviteBase, bot, pu
                 <td className="p-3 text-stone-600">{g.group_name || "—"}</td>
                 <td className="p-3 text-stone-600">{SIDE[g.side || ""] || "—"}</td>
                 <td className="p-3">
-                  <select value={g.rsvp} onChange={(e) => start(() => setGuestRsvp(g.id, e.target.value))} className={`chip cursor-pointer border-0 ${RSVP[g.rsvp][1]}`}>
+                  <select value={g.rsvp} onChange={(e) => start(() => setGuestRsvp(g, e.target.value))} className={`chip cursor-pointer border-0 ${RSVP[g.rsvp][1]}`}>
                     {Object.entries(RSVP).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                   {g.rsvp === "yes" && <span className="ml-1 text-xs text-stone-500">{g.rsvp_count}</span>}
@@ -70,7 +71,7 @@ export default function GuestTable({ guests, tables, groups, inviteBase, bot, pu
                 <td className="p-3 text-stone-600">{g.table_id ? tname[g.table_id] : "—"}</td>
                 <td className="p-3">
                   <div className="flex gap-1">
-                    <button className="btn-ghost btn-sm" onClick={() => copy(`${inviteBase}?g=${g.token}`, `l${g.id}`)}>{copied === `l${g.id}` ? "✓" : "🔗"} ბმული</button>
+                    <button className="btn-ghost btn-sm" onClick={() => copy(guestUrl(g.token), `l${g.id}`)}>{copied === `l${g.id}` ? "✓" : "🔗"} ბმული</button>
                     {bot && (g.tg_chat_id ? <span className="chip bg-sky-100 text-sky-700">✈️ {g.tg_username ? "@" + g.tg_username : "მიბმული"}</span>
                       : <button className="btn-ghost btn-sm" onClick={() => copy(`https://t.me/${bot}?start=${g.token}`, `t${g.id}`)}>{copied === `t${g.id}` ? "✓" : "✈️"} TG</button>)}
                   </div>

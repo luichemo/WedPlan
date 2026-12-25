@@ -1,3 +1,5 @@
+import { isoDay } from "./util";
+
 export type StoryItem = { title: string; text: string; date?: string };
 export type TimelineItem = { icon: string; title: string; time: string; place: string; desc: string };
 export type Content = {
@@ -21,6 +23,11 @@ export const DEFAULT_CONTENT: Content = {
   show_table: true,
 };
 export const DEFAULT_THEME: Theme = { design: "classic", font: "serif", entry: "envelope", accent: "#9b6b4e" };
+
+/** Saved settings on top of the defaults, so fields added later never come out undefined. */
+export const withDefaults = (w: { content: Partial<Content>; theme: Partial<Theme> }) => ({
+  content: { ...DEFAULT_CONTENT, ...w.content } as Content, theme: { ...DEFAULT_THEME, ...w.theme } as Theme,
+});
 
 export const DESIGNS: Record<Theme["design"], { name: string; bg: string; fg: string; card: string; muted: string }> = {
   classic: { name: "კლასიკური", bg: "#faf6f0", fg: "#3b2f28", card: "#ffffff", muted: "#8a7a6d" },
@@ -68,6 +75,5 @@ export function dueFrom(weddingDate: string | null, monthsBefore: number) {
   const d = new Date(weddingDate + "T00:00:00");
   d.setDate(d.getDate() - Math.round(monthsBefore * 30.4));
   const today = new Date();
-  if (d < today) return today.toISOString().slice(0, 10);
-  return d.toISOString().slice(0, 10);
+  return isoDay(d < today ? today : d);
 }

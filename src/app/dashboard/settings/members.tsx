@@ -1,8 +1,8 @@
 "use client";
 import { useTransition } from "react";
-import { cancelInvite, removeMember } from "@/app/actions/settings";
+import { cancelInvite, removeMember } from "@/lib/actions/settings";
 
-export default function Members({ members, invites, me }: { members: { id: number; name: string; email: string; role: string }[]; invites: string[]; me: number }) {
+export default function Members({ members, invites, me }: { members: { id: string; name: string; email: string; role: string }[]; invites: string[]; me: string }) {
   const [, start] = useTransition();
   return (
     <ul className="divide-y divide-stone-100 text-sm">

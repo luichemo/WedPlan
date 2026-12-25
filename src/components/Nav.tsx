@@ -10,7 +10,7 @@ const ITEMS = [
 ];
 
 export default function Nav() {
-  const p = usePathname();
+  const p = usePathname().replace(/\/$/, "");
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
       {ITEMS.map(([href, icon, label]) => {

@@ -1,4 +1,4 @@
-// საჭიროა გაშვებული ფუნქციები და ყალბი Telegram (TELEGRAM_API=http://127.0.0.1:9200) — იხ. README.
+// საჭიროა გაშვებული ფუნქციები და tests/fake-telegram.mjs — იხ. README, „ტესტები“.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";

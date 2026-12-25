@@ -13,40 +13,75 @@ Wedy.ge-ს ფლოუზე დაფუძნებული, მხოლ�
 | მაგიდები | drag & drop, ტევადობა თანმხლებების ჩათვლით, „იპოვე მაგიდა“ გვერდი QR-ით |
 | ბიუჯეტი | კატეგორიები, დაგეგმილი/რეალური/გადახდილი, დარჩენილი, CSV |
 | ჩეკლისტი | 23 რეკომენდებული დავალება ვადებით ქორწილის თარიღიდან, პრიორიტეტი, ვადაგადაცილება |
-| სტუმრების ფოტოები | QR → ატვირთვა (ფოტო/ვიდეო), ავტო ან ხელით დამტკიცება, ZIP ჩამოტვირთვა, 14 დღეში იკეტება |
+| სტუმრების ფოტოები | QR → ატვირთვა (ფოტო/ვიდეო 50 MB-მდე), ავტო ან ხელით დამტკიცება, ZIP ჩამოტვირთვა, 14 დღეში იკეტება |
 | AI ასისტენტი | ქართულად პასუხობს თქვენს მონაცემებზე (Claude API); გასაღების გარეშე — მარტივი რეჟიმი |
 | პარტნიორი | მეორე ადამიანის მოწვევა იმავე დაფაზე |
 
-## გაშვება
-```bash
-npm install
-cp .env.example .env.local     # შეავსეთ საჭირო ცვლადები
-npm run dev                    # http://localhost:3000
-```
-მონაცემები ინახება `data/` საქაღალდეში (SQLite + ატვირთული ფაილები). Node 20+.
+## სად რა მუშაობს
+| ნაწილი | სად |
+|---|---|
+| საიტი (სტატიკური Next.js) | GitHub Pages |
+| ბაზა, შესვლა, ფაილები | Supabase |
+| Telegram ბოტი, AI ასისტენტი | Supabase Edge Functions |
 
-## Telegram-ის დაკავშირება
-1. Telegram → **@BotFather** → `/newbot` → ტოკენი ჩაწერეთ `TELEGRAM_BOT_TOKEN`-ში.
-2. `TELEGRAM_WEBHOOK_SECRET` — ნებისმიერი გრძელი შემთხვევითი სტრიქონი.
-3. **ლოკალურად:** მეორე ტერმინალში `npm run telegram:poll` (Telegram-იდან განახლებებს თავად იღებს).
-   **სერვერზე:** `APP_URL=https://თქვენი-დომენი` → დაფა → Telegram → „Webhook-ის დაყენება“.
-4. სტუმრებს გაუგზავნეთ პერსონალური ბოტის ბმული (Telegram გვერდზე „გაზიარება“) — ან ნახავენ ღილაკს მოსაწვევზე.
+`main`-ზე ყოველი push ყველაფერს თავისით აახლებს ([deploy.yml](.github/workflows/deploy.yml)).
+
+## პირველი გაშვება
+
+**1. Supabase**
+1. [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**. ბაზის პაროლი შეინახეთ. რეგიონი: Frankfurt (eu-central-1).
+2. **Authentication → Sign In / Providers → Email** → გამორთეთ **Confirm email**. (Supabase-ის ჩაშენებული ფოსტა უცხო მისამართებზე წერილს არ აგზავნის, ამიტომ პარტნიორი ვერ დარეგისტრირდება.)
+3. [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens) → შექმენით ტოკენი სრული წვდომით.
+
+**2. GitHub** (რეპოს **Settings**)
+1. **Pages → Source: GitHub Actions**.
+2. **Secrets and variables → Actions**:
+
+| ტიპი | სახელი | მნიშვნელობა |
+|---|---|---|
+| Secret | `SUPABASE_ACCESS_TOKEN` | ზემოთ შექმნილი ტოკენი |
+| Secret | `SUPABASE_DB_PASSWORD` | ბაზის პაროლი |
+| Variable | `SUPABASE_URL` | `https://….supabase.co` |
+| Variable | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` (Project Settings → API Keys) |
+| Variable | `COUPLE_NAMES` | სახელები ბმულის პრევიუსთვის (არასავალდებულო) |
+
+**3. გაშვება:** push `main`-ზე ან **Actions → Deploy → Run workflow**. **დასრულებისთანავე დარეგისტრირდით საიტზე: პირველი ანგარიში ხდება მფლობელი**, შემდეგ რეგისტრაცია მხოლოდ დაფიდან მოწვეულებს შეუძლიათ.
+
+**4. Telegram**
+1. Telegram → **@BotFather** → `/newbot` → ტოკენი.
+2. Supabase → **Edge Functions → Secrets** → `TELEGRAM_BOT_TOKEN`.
+3. დაფა → Telegram → „შემოწმება“ → „ბოტის ჩართვა“.
 
 > Telegram-ის წესით ბოტი ადამიანს პირველი ვერ მისწერს — სტუმარმა ერთხელ უნდა დააჭიროს „Start“-ს.
 
-## დეპლოი
-საჭიროა მუდმივი დისკი (SQLite + ფაილები): VPS, Railway/Render volume-ით, ან Docker.
+**5. AI (არასავალდებულო):** იქვე `ANTHROPIC_API_KEY`, სურვილისამებრ `ANTHROPIC_MODEL`.
+
+## რა უნდა ვიცოდეთ
+- **უფასო გეგმა:** 1 GB ფაილები, 50 MB თითო ფაილზე. 1 კვირა უმოქმედობის შემდეგ პროექტი ჩერდება, ამიტომ [keepalive.yml](.github/workflows/keepalive.yml) დღეში ერთხელ მიმართავს ბაზას.
+- **GitHub საჯარო რეპოში დაგეგმილ workflow-ს თიშავს, თუ 60 დღე commit არ ყოფილა** — მოდის წერილი, Actions-ში ერთი დაჭერით ირთვება.
+- პაროლის აღდგენა: Supabase → Authentication → Users.
+- `sb_secret_…` გასაღები და ბოტის ტოკენი რეპოში ან ფრონტში არასდროს ჩაწეროთ.
+
+## ლოკალური მუშაობა
 ```bash
-npm run build && npm start
+npm install
+cp .env.example .env.local     # ჩასვით Supabase-ის URL და publishable გასაღები
+npm run dev                    # http://localhost:3000
 ```
-Vercel-ის serverless გარემოში SQLite არ შეინახება — იქ საჭიროა Postgres/S3-ზე გადასვლა.
+ლოკალური საიტი იმავე (ნამდვილ) ბაზასთან მუშაობს.
+
+## ტესტები
+ტესტები მონაცემებს შლის, ამიტომ მხოლოდ ლოკალურ Supabase-ზე ეშვება (`supabase start`, საჭიროა Docker).
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` და `SUPABASE_SECRET_KEY` აიღეთ `supabase status`-იდან და გაუშვით `node --test tests/backend.test.mjs`.
+`tests/functions.test.mjs`-ს დამატებით სჭირდება ყალბი Telegram (`node tests/fake-telegram.mjs`) და ფუნქციები, რომლებსაც `TELEGRAM_API` მასზე აქვთ მიმართული.
 
 ## სტრუქტურა
 ```
-src/lib/        db, auth, telegram, rsvp, assistant, stats, content (შაბლონები)
-src/app/actions server actions
-src/app/dashboard/*   დაფის გვერდები
-src/app/w/[slug]      საჯარო მოსაწვევი (+ /table)
-src/app/m/[slug]      სტუმრების ფოტოები
-src/app/api/*         ფაილები, ექსპორტი, Telegram webhook
+src/app/dashboard/*      დაფის გვერდები
+src/app/w                საჯარო მოსაწვევი: /w/?g=<სტუმარი>, /w/?s=<ქორწილი>, /w/table
+src/app/m                სტუმრების ფოტოები
+src/lib/actions          მონაცემების ცვლილებები
+src/lib                  supabase, session, data (ჩატვირთვა/განახლება), media, stats, content (შაბლონები)
+supabase/migrations      ცხრილები, წვდომის წესები, სტუმრის ფუნქციები
+supabase/functions       telegram, telegram-webhook, assistant
 ```

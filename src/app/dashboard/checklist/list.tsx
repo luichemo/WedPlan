@@ -1,7 +1,8 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
-import { deleteTask, toggleTask } from "@/app/actions/planning";
-import type { Task } from "./page";
+import { deleteTask, toggleTask } from "@/lib/actions/planning";
+import type { Task } from "@/lib/types";
+import { isoDay } from "@/lib/util";
 
 const PR: Record<string, string> = { high: "bg-red-100 text-red-700", medium: "bg-amber-100 text-amber-700", low: "bg-stone-100 text-stone-600" };
 const PRL: Record<string, string> = { high: "მაღალი", medium: "საშუალო", low: "დაბალი" };
@@ -9,8 +10,8 @@ const PRL: Record<string, string> = { high: "მაღალი", medium: "ს�
 export default function TaskList({ tasks }: { tasks: Task[] }) {
   const [, start] = useTransition();
   const [show, setShow] = useState<"open" | "all">("open");
-  const [list, setDone] = useOptimistic(tasks, (s, m: { id: number; done: boolean }) => s.map((t) => (t.id === m.id ? { ...t, done: m.done ? 1 : 0 } : t)));
-  const today = new Date().toISOString().slice(0, 10);
+  const [list, setDone] = useOptimistic(tasks, (s, m: { id: number; done: boolean }) => s.map((t) => (t.id === m.id ? { ...t, done: m.done } : t)));
+  const today = isoDay();
   const vis = list.filter((t) => show === "all" || !t.done);
   return (
     <div className="card p-0">

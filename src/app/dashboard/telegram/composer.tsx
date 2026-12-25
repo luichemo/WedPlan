@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { sendBroadcast, setupWebhook, type SendState } from "@/app/actions/telegram";
+import { sendBroadcast, setupWebhook, type SendState } from "@/lib/actions/telegram";
 
 const TEMPLATES = [
   { name: "მოსაწვევი", rsvp: true, text: "ძვირფასო {name}, სიხარულით გეპატიჟებით ჩვენს ქორწილში! 💍\n📅 {date}\n📍 {venue}\n\nგთხოვთ, დაადასტუროთ დასწრება ქვემოთ ღილაკით." },
@@ -19,8 +19,8 @@ export default function Composer({ audiences, groups, linked, weddingDate, venue
     <div className="card space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">შეტყობინების გაგზავნა</h2>
-        {webhookNeeded && <form action={whAction}><button className="text-xs text-rose-brand hover:underline" disabled={whPending}>Webhook-ის დაყენება</button></form>}
       </div>
+      {webhookNeeded && <form action={whAction} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">ბოტი ჯერ არ არის ჩართული და სტუმრებს ვერ პასუხობს.<button className="btn btn-sm" disabled={whPending}>{whPending ? "ირთვება…" : "ბოტის ჩართვა"}</button></form>}
       {wh?.ok && <p className="text-xs text-emerald-700">{wh.ok}</p>}{wh?.error && <p className="text-xs text-red-600">{wh.error}</p>}
       <div className="flex flex-wrap gap-1">
         {TEMPLATES.map((t) => <button type="button" key={t.name} onClick={() => { setText(t.text); setRsvp(t.rsvp); }} className="btn-ghost btn-sm">{t.name}</button>)}

@@ -1,8 +1,8 @@
 "use client";
 import { useTransition } from "react";
-import { moderateWish } from "@/app/actions/invitation";
+import { moderateWish } from "@/lib/actions/invitation";
 
-export default function Wishes({ wishes }: { wishes: { id: number; name: string; message: string; hidden: number; created_at: string }[] }) {
+export default function Wishes({ wishes }: { wishes: { id: number; name: string; message: string; hidden: boolean }[] }) {
   const [, start] = useTransition();
   return (
     <div className="card">

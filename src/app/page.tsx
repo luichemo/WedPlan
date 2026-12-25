@@ -1,5 +1,7 @@
+"use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { currentUser } from "@/lib/auth";
+import { sb } from "@/lib/supabase";
 
 const FEATURES = [
   ["👥", "სტუმრები & RSVP", "სია, ჯგუფები, პერსონალური ბმულები, დასწრების დადასტურება"],
@@ -12,8 +14,9 @@ const FEATURES = [
   ["✨", "AI ასისტენტი", "ჰკითხეთ ქართულად: ვინ არ უპასუხა, რა დარჩა გადასახდელი"],
 ];
 
-export default async function Home() {
-  const u = await currentUser();
+export default function Home() {
+  const [u, setU] = useState(false);
+  useEffect(() => { sb.auth.getSession().then(({ data }) => setU(!!data.session)); }, []);
   return (
     <main className="mx-auto max-w-5xl px-5 py-10">
       <header className="flex items-center justify-between">

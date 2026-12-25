@@ -1,19 +1,33 @@
-import { requireWedding } from "@/lib/auth";
-import { guestsOf, weddingStats } from "@/lib/stats";
-import { db } from "@/lib/db";
-import { botUsername } from "@/lib/telegram";
-import { baseUrl } from "@/lib/util";
+"use client";
+import Loading from "@/components/Loading";
+import { useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { guestsOf, guestStats, tablesOf } from "@/lib/stats";
+import { RSVP_LABEL, type GuestRow, type SeatTable } from "@/lib/types";
+import { guestUrl, saveCSV } from "@/lib/util";
 import { GROUPS_DEFAULT } from "@/lib/content";
-import { addGuest, bulkAdd, importCSV } from "@/app/actions/guests";
+import { addGuest, bulkAdd, importCSV } from "@/lib/actions/guests";
+import { botStatus } from "@/lib/actions/telegram";
 import GuestTable from "./table";
 
-export default async function GuestsPage() {
-  const { w } = await requireWedding();
-  const guests = guestsOf(w.id);
-  const s = weddingStats(w.id, w.date, w.budget_total);
-  const tables = db.prepare("SELECT id,name FROM tables WHERE wedding_id=?").all(w.id) as { id: number; name: string }[];
+const SIDE: Record<string, string> = { bride: "პატარძალი", groom: "სასიძო", both: "საერთო" };
+function exportCSV(guests: GuestRow[], tables: SeatTable[]) {
+  const tname = Object.fromEntries(tables.map((t) => [t.id, t.name]));
+  saveCSV("guests.csv", [["სახელი", "ჯგუფი", "მხარე", "თანმხლები", "ტელეფონი", "პასუხი", "რაოდენობა", "შენიშვნა", "მაგიდა", "Telegram", "პერსონალური ბმული"],
+    ...guests.map((g) => [g.name, g.group_name, SIDE[g.side || ""], g.plus_ones, g.phone, RSVP_LABEL[g.rsvp], g.rsvp_count || "", g.rsvp_note, g.table_id ? tname[g.table_id] : "", g.tg_chat_id ? "კი" : "", guestUrl(g.token)])]);
+}
+
+export default function GuestsPage() {
+  const { w } = useWedding();
+  const { data, error } = useQuery(async () => {
+    const [guests, tables] = await Promise.all([guestsOf(w.id), tablesOf(w.id)]);
+    return { guests, tables };
+  });
+  const { data: tg } = useQuery(() => botStatus());
+  if (!data) return <Loading error={error} />;
+  const { guests, tables } = data;
+  const s = guestStats(guests);
   const groups = Array.from(new Set([...GROUPS_DEFAULT, ...guests.map((g) => g.group_name).filter(Boolean) as string[]]));
-  const bot = await botUsername();
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -21,7 +35,7 @@ export default async function GuestsPage() {
           <h1 className="h1">სტუმრები</h1>
           <p className="text-sm text-stone-600">{s.guests} ჩანაწერი · მოწვეული {s.invited} · მოდის {s.people} · ვერ მოდის {s.no} · უპასუხო {s.pending + s.maybe} · Telegram {s.telegram}</p>
         </div>
-        <a href="/api/guests/export" className="btn-ghost">⬇️ CSV / Excel ექსპორტი</a>
+        <button onClick={() => exportCSV(guests, tables)} className="btn-ghost">⬇️ CSV / Excel ექსპორტი</button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -55,7 +69,7 @@ export default async function GuestsPage() {
       </div>
       <datalist id="groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
 
-      <GuestTable guests={guests} tables={tables} groups={groups} inviteBase={`${baseUrl()}/w/${w.slug}`} bot={bot} published={!!w.published} />
+      <GuestTable guests={guests} tables={tables} groups={groups} bot={tg?.bot || null} published={w.published} />
     </div>
   );
 }

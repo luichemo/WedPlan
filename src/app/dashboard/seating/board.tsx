@@ -1,6 +1,6 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
-import { assignGuest, deleteTable, updateTable } from "@/app/actions/seating";
+import { assignGuest, deleteTable, updateTable } from "@/lib/actions/seating";
 
 type G = { id: number; name: string; group: string | null; rsvp: string; seats: number; table_id: number | null };
 type T = { id: number; name: string; capacity: number; shape: string };

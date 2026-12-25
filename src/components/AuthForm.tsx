@@ -1,10 +1,16 @@
 "use client";
 import { useActionState } from "react";
 import Link from "next/link";
-import type { FormState } from "@/app/actions/auth";
+import { useRouter } from "next/navigation";
+import { login, register, type FormState } from "@/lib/actions/auth";
 
-export default function AuthForm({ mode, action }: { mode: "login" | "register"; action: (s: FormState, f: FormData) => Promise<FormState> }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(async (s: FormState, f: FormData) => {
+    const r = await (mode === "login" ? login : register)(s, f);
+    if (r?.ok) router.replace("/dashboard");
+    return r;
+  }, undefined);
   return (
     <div className="mx-auto mt-16 max-w-sm px-4">
       <Link href="/" className="font-serif text-xl">💍 ჩვენი ქორწილი</Link>

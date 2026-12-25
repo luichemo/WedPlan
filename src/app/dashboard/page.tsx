@@ -1,8 +1,10 @@
+"use client";
 import Link from "next/link";
-import { requireWedding } from "@/lib/auth";
-import { weddingStats } from "@/lib/stats";
+import Loading from "@/components/Loading";
+import { useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { loadAll, weddingStats } from "@/lib/stats";
 import { geDate, money } from "@/lib/util";
-import { db } from "@/lib/db";
 
 function Stat({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href: string }) {
   return (
@@ -14,10 +16,12 @@ function Stat({ label, value, sub, href }: { label: string; value: string | numb
   );
 }
 
-export default async function Overview() {
-  const { w } = await requireWedding();
-  const s = weddingStats(w.id, w.date, w.budget_total);
-  const next = db.prepare("SELECT title,due_date FROM tasks WHERE wedding_id=? AND done=0 ORDER BY due_date LIMIT 5").all(w.id) as { title: string; due_date: string }[];
+export default function Overview() {
+  const { w } = useWedding();
+  const { data, error } = useQuery(() => loadAll(w));
+  if (!data) return <Loading error={error} />;
+  const s = weddingStats(w, data);
+  const next = data.tasks.filter((t) => !t.done).slice(0, 5);
   const steps = [
     { done: s.guests > 0, label: "დაამატეთ სტუმრები", href: "/dashboard/guests" },
     { done: !!w.published, label: "გამოაქვეყნეთ მოსაწვევი", href: "/dashboard/invitation" },
@@ -59,7 +63,7 @@ export default async function Overview() {
         <div className="card">
           <h2 className="font-semibold">მომდევნო დავალებები</h2>
           {next.length ? (
-            <ul className="mt-3 space-y-2 text-sm">{next.map((t) => <li key={t.title} className="flex justify-between gap-2"><span>{t.title}</span><span className="shrink-0 text-stone-500">{t.due_date}</span></li>)}</ul>
+            <ul className="mt-3 space-y-2 text-sm">{next.map((t) => <li key={t.id} className="flex justify-between gap-2"><span>{t.title}</span><span className="shrink-0 text-stone-500">{t.due_date}</span></li>)}</ul>
           ) : <p className="mt-3 text-sm text-stone-500">დავალებები ჯერ არ არის. <Link className="text-rose-brand" href="/dashboard/checklist">ჩეკლისტი →</Link></p>}
         </div>
       </div>

@@ -1,33 +1,43 @@
-import { requireWedding } from "@/lib/auth";
-import { db } from "@/lib/db";
+"use client";
+import Loading from "@/components/Loading";
+import { refresh, useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { must, sb } from "@/lib/supabase";
 import { guestsOf } from "@/lib/stats";
-import { botUsername, telegramEnabled } from "@/lib/telegram";
-import { geDate } from "@/lib/util";
+import { botStatus } from "@/lib/actions/telegram";
+import { geDate, geTime } from "@/lib/util";
 import Composer from "./composer";
 import LinkList from "./links";
 
 const AUD: Record<string, string> = { all: "ყველა", pending: "უპასუხოები", yes: "დადასტურებულები", maybe: "„არ ვიცი“" };
 
-export default async function TelegramPage() {
-  const { w } = await requireWedding();
-  const enabled = telegramEnabled();
-  const bot = await botUsername();
-  const guests = guestsOf(w.id);
+type Sent = { id: number; text: string; audience: string; sent: number; failed: number; created_at: string };
+
+export default function TelegramPage() {
+  const { w } = useWedding();
+  const { data, error } = useQuery(async () => {
+    const [guests, history, tg] = await Promise.all([
+      guestsOf(w.id), must(sb.from("tg_messages").select("*").eq("wedding_id", w.id).order("id", { ascending: false }).limit(20)) as Promise<Sent[]>, botStatus()]);
+    return { guests, history, tg };
+  });
+  if (!data) return <Loading error={error} />;
+  const { guests, history, tg } = data;
+  const bot = tg.bot;
   const linked = guests.filter((g) => g.tg_chat_id);
   const groups = Array.from(new Set(guests.map((g) => g.group_name).filter(Boolean) as string[]));
-  const history = db.prepare("SELECT * FROM tg_messages WHERE wedding_id=? ORDER BY id DESC LIMIT 20").all(w.id) as { id: number; text: string; audience: string; sent: number; failed: number; created_at: string }[];
 
-  if (!enabled || !bot) return (
+  if (!bot) return (
     <div className="space-y-4">
       <h1 className="h1">Telegram</h1>
       <div className="card max-w-2xl space-y-3 text-sm">
         <p className="font-semibold">Telegram ბოტი ჯერ არ არის დაკავშირებული</p>
         <ol className="list-decimal space-y-1 pl-5 text-stone-700">
           <li>Telegram-ში გახსენით <b>@BotFather</b> → <code>/newbot</code> → მიეცით სახელი (მაგ. „ანა & გიორგის ქორწილი“).</li>
-          <li>მიღებული ტოკენი ჩაწერეთ <code>.env.local</code>-ში: <code>TELEGRAM_BOT_TOKEN=...</code></li>
-          <li>დაამატეთ <code>TELEGRAM_WEBHOOK_SECRET=</code> ნებისმიერი გრძელი შემთხვევითი სტრიქონი.</li>
-          <li>გადატვირთეთ სერვერი. ლოკალურად გაუშვით <code>npm run telegram:poll</code>; სერვერზე — „Webhook-ის დაყენება“ ამ გვერდზე.</li>
+          <li>Supabase-ში გახსენით <b>Edge Functions → Secrets</b> და დაამატეთ <code>TELEGRAM_BOT_TOKEN</code> მიღებული ტოკენით.</li>
+          <li>დაბრუნდით აქ, დააჭირეთ „შემოწმებას“ და შემდეგ „ბოტის ჩართვას“.</li>
         </ol>
+        {tg.error && <p className="text-red-600">{tg.enabled ? `Telegram-მა ტოკენი არ მიიღო: ${tg.error}` : tg.error}</p>}
+        <button className="btn-ghost" onClick={async () => { await botStatus(true); await refresh(); }}>შემოწმება</button>
       </div>
     </div>
   );
@@ -43,7 +53,7 @@ export default async function TelegramPage() {
         როცა სტუმარი „Start“-ს დააჭერს, ავტომატურად მიებმება და იქვე შეუძლია დაადასტუროს დასწრება. ამის შემდეგ ამ გვერდიდან ყველას ერთად სწერთ.
       </div>
       <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3"><Composer audiences={AUD} groups={groups} linked={linked.length} weddingDate={geDate(w.date)} venue={w.venue || ""} webhookNeeded={(process.env.APP_URL || "").startsWith("https://")} /></div>
+        <div className="lg:col-span-3"><Composer audiences={AUD} groups={groups} linked={linked.length} weddingDate={geDate(w.date)} venue={w.venue || ""} webhookNeeded={!tg.webhook} /></div>
         <div className="lg:col-span-2"><LinkList bot={bot} guests={guests.filter((g) => !g.tg_chat_id).map((g) => ({ id: g.id, name: g.name, token: g.token }))} names={`${w.partner1} & ${w.partner2}`} /></div>
       </div>
       <div className="card">
@@ -52,7 +62,7 @@ export default async function TelegramPage() {
           <ul className="mt-3 divide-y divide-stone-100 text-sm">
             {history.map((h) => (
               <li key={h.id} className="py-2">
-                <div className="flex justify-between text-xs text-stone-500"><span>{AUD[h.audience] || h.audience.replace("group:", "ჯგუფი: ")}</span><span>{h.created_at} · ✓ {h.sent}{h.failed ? ` · ✗ ${h.failed}` : ""}</span></div>
+                <div className="flex justify-between text-xs text-stone-500"><span>{AUD[h.audience] || h.audience.replace("group:", "ჯგუფი: ")}</span><span>{geTime(h.created_at)} · ✓ {h.sent}{h.failed ? ` · ✗ ${h.failed}` : ""}</span></div>
                 <p className="mt-1 whitespace-pre-wrap">{h.text}</p>
               </li>
             ))}

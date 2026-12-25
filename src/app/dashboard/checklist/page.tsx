@@ -1,13 +1,15 @@
-import { requireWedding } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { addTask, loadChecklist } from "@/app/actions/planning";
+"use client";
+import Loading from "@/components/Loading";
+import { useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { tasksOf } from "@/lib/stats";
+import { addTask, loadChecklist } from "@/lib/actions/planning";
 import TaskList from "./list";
 
-export type Task = { id: number; title: string; phase: string | null; due_date: string | null; priority: string; done: number };
-
-export default async function ChecklistPage() {
-  const { w } = await requireWedding();
-  const tasks = db.prepare("SELECT * FROM tasks WHERE wedding_id=? ORDER BY done, due_date IS NULL, due_date, id").all(w.id) as Task[];
+export default function ChecklistPage() {
+  const { w } = useWedding();
+  const { data: tasks, error } = useQuery(() => tasksOf(w.id));
+  if (!tasks) return <Loading error={error} />;
   const done = tasks.filter((t) => t.done).length;
   return (
     <div className="space-y-5">

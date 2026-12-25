@@ -1,15 +1,21 @@
-import { requireWedding } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { money } from "@/lib/util";
+"use client";
+import Loading from "@/components/Loading";
+import { useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { itemsOf } from "@/lib/stats";
+import { money, saveCSV } from "@/lib/util";
 import { BUDGET_CATEGORIES } from "@/lib/content";
-import { addBudgetItem, setBudgetTotal } from "@/app/actions/planning";
+import { addBudgetItem, setBudgetTotal } from "@/lib/actions/planning";
+import type { Item } from "@/lib/types";
 import Items from "./items";
 
-export type Item = { id: number; category: string; title: string; planned: number; actual: number; paid: number; note: string | null };
+const exportCSV = (items: Item[]) => saveCSV("budget.csv", [["კატეგორია", "დასახელება", "დაგეგმილი", "რეალური", "გადახდილი", "შენიშვნა"],
+  ...items.map((i) => [i.category, i.title, i.planned, i.actual, i.paid ? "კი" : "არა", i.note])]);
 
-export default async function BudgetPage() {
-  const { w } = await requireWedding();
-  const items = db.prepare("SELECT * FROM budget_items WHERE wedding_id=? ORDER BY id").all(w.id) as Item[];
+export default function BudgetPage() {
+  const { w } = useWedding();
+  const { data: items, error } = useQuery(() => itemsOf(w.id));
+  if (!items) return <Loading error={error} />;
   const planned = items.reduce((a, i) => a + i.planned, 0), actual = items.reduce((a, i) => a + i.actual, 0), paid = items.reduce((a, i) => a + (i.paid ? i.actual : 0), 0);
   const left = w.budget_total - actual;
   const byCat = BUDGET_CATEGORIES.map((c) => ({ c, v: items.filter((i) => i.category === c).reduce((a, i) => a + (i.actual || i.planned), 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
@@ -20,7 +26,7 @@ export default async function BudgetPage() {
         <h1 className="h1">ბიუჯეტი</h1>
         <div className="flex gap-2">
           <form action={setBudgetTotal} className="flex items-end gap-2"><div><label className="label">სავარაუდო ბიუჯეტი (₾)</label><input name="total" type="number" min="0" defaultValue={w.budget_total || ""} className="input w-36" /></div><button className="btn-ghost">შენახვა</button></form>
-          <a href="/api/budget/export" className="btn-ghost self-end">⬇️ CSV</a>
+          <button onClick={() => exportCSV(items)} className="btn-ghost self-end">⬇️ CSV</button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

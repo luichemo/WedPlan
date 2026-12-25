@@ -1,21 +1,19 @@
-import { db } from "./db";
-import { daysUntil } from "./util";
+import { all, must, sb } from "./supabase";
+import { daysUntil, isoDay } from "./util";
+import type { GuestRow, Item, SeatTable, Task, Wedding } from "./types";
 
-export type GuestRow = {
-  id: number; wedding_id: number; name: string; group_name: string | null; side: string | null; phone: string | null;
-  plus_ones: number; family: number; rsvp: string; rsvp_count: number | null; rsvp_note: string | null;
-  rsvp_locked: number; responded_at: string | null; source: string; token: string; table_id: number | null;
-  opened_at: string | null; tg_chat_id: string | null; tg_username: string | null;
-};
 export const guestsOf = (wid: number) =>
-  db.prepare("SELECT * FROM guests WHERE wedding_id=? ORDER BY id").all(wid) as GuestRow[];
+  all<GuestRow>((a, b) => sb.from("guests").select("*").eq("wedding_id", wid).order("id").range(a, b));
+export const itemsOf = (wid: number) => must(sb.from("budget_items").select("*").eq("wedding_id", wid).order("id")) as Promise<Item[]>;
+export const tablesOf = (wid: number) => must(sb.from("tables").select("id,name,capacity,shape").eq("wedding_id", wid).order("id")) as Promise<SeatTable[]>;
+export const tasksOf = (wid: number) =>
+  must(sb.from("tasks").select("*").eq("wedding_id", wid).order("done").order("due_date", { nullsFirst: false }).order("id")) as Promise<Task[]>;
 
 /** Seats a guest occupies: confirmed count if answered yes, otherwise invited size. */
 export const seatsOf = (g: GuestRow) => (g.rsvp === "yes" && g.rsvp_count ? g.rsvp_count : 1 + (g.plus_ones || 0));
 
-export function weddingStats(wid: number, date: string | null, budgetTotal: number) {
-  const gs = guestsOf(wid);
-  const s = { invited: 0, yes: 0, no: 0, maybe: 0, pending: 0, people: 0, telegram: 0, opened: 0 };
+export function guestStats(gs: GuestRow[]) {
+  const s = { guests: gs.length, invited: 0, yes: 0, no: 0, maybe: 0, pending: 0, people: 0, telegram: 0, opened: 0 };
   for (const g of gs) {
     s.invited += 1 + (g.plus_ones || 0);
     s[g.rsvp as "yes"]++;
@@ -23,10 +21,23 @@ export function weddingStats(wid: number, date: string | null, budgetTotal: numb
     if (g.tg_chat_id) s.telegram++;
     if (g.opened_at) s.opened++;
   }
-  const b = db.prepare("SELECT COALESCE(SUM(planned),0) planned, COALESCE(SUM(actual),0) actual, COALESCE(SUM(CASE WHEN paid=1 THEN actual ELSE 0 END),0) paid FROM budget_items WHERE wedding_id=?").get(wid) as { planned: number; actual: number; paid: number };
-  const t = db.prepare("SELECT COUNT(*) total, COALESCE(SUM(done),0) done, COALESCE(SUM(CASE WHEN done=0 AND due_date < date('now') THEN 1 ELSE 0 END),0) overdue FROM tasks WHERE wedding_id=?").get(wid) as { total: number; done: number; overdue: number };
-  const tables = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(capacity),0) cap FROM tables WHERE wedding_id=?").get(wid) as { n: number; cap: number };
-  const seated = gs.filter((g) => g.table_id && g.rsvp !== "no").length;
-  const unseated = gs.filter((g) => !g.table_id && g.rsvp !== "no").length;
-  return { guests: gs.length, ...s, budget: { total: budgetTotal, ...b, left: budgetTotal - b.actual }, tasks: t, tables: { ...tables, seated, unseated }, days: daysUntil(date) };
+  return s;
+}
+
+/** Everything the overview and the assistant need. */
+export async function loadAll(w: Wedding) {
+  const [guests, items, tasks, tables] = await Promise.all([guestsOf(w.id), itemsOf(w.id), tasksOf(w.id), tablesOf(w.id)]);
+  return { guests, items, tasks, tables };
+}
+export function weddingStats(w: Wedding, d: Awaited<ReturnType<typeof loadAll>>) {
+  const sum = (f: (i: Item) => number) => d.items.reduce((a, i) => a + f(i), 0);
+  const actual = sum((i) => i.actual), today = isoDay();
+  const coming = d.guests.filter((g) => g.rsvp !== "no");
+  return {
+    ...guestStats(d.guests),
+    budget: { total: w.budget_total, planned: sum((i) => i.planned), actual, paid: sum((i) => (i.paid ? i.actual : 0)), left: w.budget_total - actual },
+    tasks: { total: d.tasks.length, done: d.tasks.filter((t) => t.done).length, overdue: d.tasks.filter((t) => !t.done && t.due_date && t.due_date < today).length },
+    tables: { n: d.tables.length, cap: d.tables.reduce((a, t) => a + t.capacity, 0), seated: coming.filter((g) => g.table_id).length, unseated: coming.filter((g) => !g.table_id).length },
+    days: daysUntil(w.date),
+  };
 }

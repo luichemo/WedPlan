@@ -2,7 +2,7 @@ project_id = "wedplan"
 
 # ადგილობრივი გაშვებისთვის (supabase start). ჰოსტზე იგივე პარამეტრი დაფიდან ირთვება — იხ. README.
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false
 
 # ტოკენს თითო ფუნქცია თვითონ ამოწმებს (requireMember / webhook-ის საიდუმლო),

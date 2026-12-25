@@ -1,13 +1,20 @@
-import { requireWedding } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { guestsOf, seatsOf } from "@/lib/stats";
-import { addTables } from "@/app/actions/seating";
+"use client";
+import Loading from "@/components/Loading";
+import { useQuery } from "@/lib/data";
+import { useWedding } from "@/lib/session";
+import { guestsOf, seatsOf, tablesOf } from "@/lib/stats";
+import { addTables } from "@/lib/actions/seating";
 import Board from "./board";
 
-export default async function SeatingPage() {
-  const { w } = await requireWedding();
-  const tables = db.prepare("SELECT * FROM tables WHERE wedding_id=? ORDER BY id").all(w.id) as { id: number; name: string; capacity: number; shape: string }[];
-  const guests = guestsOf(w.id).filter((g) => g.rsvp !== "no").map((g) => ({ id: g.id, name: g.name, group: g.group_name, rsvp: g.rsvp, seats: seatsOf(g), table_id: g.table_id }));
+export default function SeatingPage() {
+  const { w } = useWedding();
+  const { data, error } = useQuery(async () => {
+    const [list, tables] = await Promise.all([guestsOf(w.id), tablesOf(w.id)]);
+    return { list, tables };
+  });
+  if (!data) return <Loading error={error} />;
+  const { list, tables } = data;
+  const guests = list.filter((g) => g.rsvp !== "no").map((g) => ({ id: g.id, name: g.name, group: g.group_name, rsvp: g.rsvp, seats: seatsOf(g), table_id: g.table_id }));
   const cap = tables.reduce((a, t) => a + t.capacity, 0);
   const need = guests.reduce((a, g) => a + g.seats, 0);
   return (
