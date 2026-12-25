@@ -11,7 +11,7 @@ type T = { id: number; name: string; capacity: number; shape: string };
 
 const Chip = ({ g }: { g: G }) => (
   <div draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", String(g.id))}
-    className="flex cursor-grab items-center gap-2 rounded-lg border border-line bg-white px-2 py-1 text-[13px] leading-5 transition-colors hover:border-edge active:cursor-grabbing">
+    className="flex cursor-grab items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1 text-[13px] leading-5 transition-colors hover:border-edge active:cursor-grabbing">
     <i aria-hidden className={`size-2 shrink-0 rounded-full border border-print ${g.rsvp === "yes" ? "bg-print" : ""}`} />{g.name}{g.seats > 1 && <span className="num text-faint">+{g.seats - 1}</span>}
   </div>
 );

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { PrintDefs } from "@/components/Print";
+import { ThemeWatcher, themeScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,8 +11,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ka">
-      <body className="font-sans antialiased"><PrintDefs />{children}</body>
+    <html lang="ka" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body className="font-sans antialiased"><PrintDefs /><ThemeWatcher />{children}</body>
     </html>
   );
 }

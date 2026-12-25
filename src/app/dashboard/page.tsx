@@ -97,7 +97,7 @@ export default function Overview() {
             <ul className="mt-2">
               {steps.map((x) => (
                 <li key={x.label}><Link href={x.href} className="-mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors hover:bg-raised">
-                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border ${x.done ? "border-print bg-print text-white" : "border-edge"}`}>{x.done && <Check size={11} strokeWidth={2.5} />}</span>
+                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border ${x.done ? "border-print bg-print text-on-print" : "border-edge"}`}>{x.done && <Check size={11} strokeWidth={2.5} />}</span>
                   <span className={x.done ? "text-faint" : ""}>{x.label}</span></Link></li>
               ))}
             </ul>

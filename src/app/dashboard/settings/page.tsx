@@ -34,7 +34,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <Head title="პარამეტრები" />
-      <div className="max-w-3xl divide-y divide-line rounded-2xl border border-line bg-white">
+      <div className="max-w-3xl divide-y divide-line rounded-2xl border border-line bg-surface">
         <Row title="პარტნიორის წვდომა" text="მოიწვიეთ პარტნიორი ან ოჯახის წევრი. დარეგისტრირდება ამ ელფოსტით და იმავე დაფას ნახავს.">
           <Members members={members} invites={invites.map((i) => i.email)} me={user.id} />
           <form action={invitePartner} className="mt-4 flex gap-2"><input name="email" type="email" required className="input" placeholder="partner@mail.com" aria-label="ელფოსტა" /><button className="btn">მოწვევა</button></form>

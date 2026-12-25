@@ -14,9 +14,9 @@ export function Head({ title, sub, children }: { title: ReactNode; sub?: ReactNo
 /** A row of figures in one sheet, split by hairlines. */
 export function Figures({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode; href?: string }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-[#ececec] lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
       {items.map((x) => (
-        <div key={x.label} className={`relative bg-white px-4 py-4 transition-colors sm:px-5 ${x.href ? "hover:bg-page" : ""}`}>
+        <div key={x.label} className={`relative bg-surface px-4 py-4 transition-colors sm:px-5 ${x.href ? "hover:bg-page" : ""}`}>
           <dt className="text-[13px] text-soft">{x.href ? <Link href={x.href} className="after:absolute after:inset-0">{x.label}</Link> : x.label}</dt>
           <dd className="num mt-1 text-[22px] font-medium leading-8 sm:text-[28px] sm:leading-9">{x.value}</dd>
           {x.sub && <dd className="num mt-0.5 text-[13px] leading-5 text-faint">{x.sub}</dd>}
@@ -38,7 +38,7 @@ export function Tabs<T extends string>({ items, value, onChange }: { items: read
     <div role="tablist" className="flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-raised p-0.5">
       {items.map(([k, l]) => (
         <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-          className={`h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] transition-colors ${value === k ? "bg-white font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-soft hover:text-ink"}`}>{l}</button>
+          className={`h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] transition-colors ${value === k ? "bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-soft hover:text-ink"}`}>{l}</button>
       ))}
     </div>
   );

@@ -35,8 +35,8 @@ export default function Home() {
         <header className="mx-auto flex h-20 max-w-[1280px] items-center justify-between px-5 md:px-8">
           <Mark>ჩვენი ქორწილი</Mark>
           <nav className="flex items-center gap-5 text-sm">
-            {u ? <Link className="btn bg-white text-print hover:bg-white/90" href="/dashboard">დაფა</Link>
-              : <><Link className="underline-offset-4 hover:underline" href="/login">შესვლა</Link><Link className="btn hidden bg-white text-print hover:bg-white/90 sm:inline-flex" href="/register">დაწყება</Link></>}
+            {u ? <Link className="btn bg-white text-cloth hover:bg-white/90" href="/dashboard">დაფა</Link>
+              : <><Link className="underline-offset-4 hover:underline" href="/login">შესვლა</Link><Link className="btn hidden bg-white text-cloth hover:bg-white/90 sm:inline-flex" href="/register">დაწყება</Link></>}
           </nav>
         </header>
         <div className="mx-auto grid grid-cols-1 max-w-[1280px] items-center gap-12 px-5 pb-24 pt-12 md:px-8 lg:min-h-[calc(max(680px,100svh-72px)-80px)] lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-8 lg:pb-32 lg:pt-0">
@@ -44,7 +44,7 @@ export default function Home() {
             <h1 className="font-serif text-[40px] font-medium leading-[1.15] md:text-[60px]">მოსაწვევიდან სუფრამდე</h1>
             <p className="mt-6 max-w-[440px] text-base leading-7 text-white/85 md:text-lg md:leading-8">სტუმრების სია, პასუხები, მაგიდები და ბიუჯეტი ერთ დაფაზე, მოსაწვევი კი პირდაპირ <span className="whitespace-nowrap">Telegram-ში</span></p>
             <div className="mt-8">
-              <Link className="btn h-12 bg-white px-6 text-base text-print hover:bg-white/90" href={u ? "/dashboard" : "/register"}>{u ? "დაფის გახსნა" : "დაწყება"}</Link>
+              <Link className="btn h-12 bg-white px-6 text-base text-cloth hover:bg-white/90" href={u ? "/dashboard" : "/register"}>{u ? "დაფის გახსნა" : "დაწყება"}</Link>
             </div>
           </div>
           <div className="rise justify-self-center [animation-delay:80ms] lg:mt-28 lg:justify-self-start">
@@ -56,9 +56,9 @@ export default function Home() {
           </div>
         </div>
       </Cloth>
-      <div className="bg-white text-print [--cut:#fff]"><Hem /></div>
+      <div className="bg-surface text-print [--cut:var(--surface)]"><Hem /></div>
 
-      <section className="border-b border-line bg-white">
+      <section className="border-b border-line bg-surface">
         <div className="mx-auto grid grid-cols-1 max-w-[1280px] items-center gap-12 px-5 py-16 md:px-8 md:py-24 lg:grid-cols-[360px_minmax(0,1fr)]">
           <div>
             <h2 className="text-[28px] font-medium leading-9">თითო სკამი თითო სტუმარია</h2>

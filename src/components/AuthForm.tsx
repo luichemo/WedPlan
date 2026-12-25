@@ -16,7 +16,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <Split>
       <div className="w-full max-w-[360px]">
-        <Link href="/" className="inline-block text-print [--cut:#fff]"><Mark>ჩვენი ქორწილი</Mark></Link>
+        <Link href="/" className="inline-block text-print [--cut:var(--surface)]"><Mark>ჩვენი ქორწილი</Mark></Link>
         <h1 className="mt-10 text-[28px] font-medium leading-9">{mode === "login" ? "შესვლა" : "ანგარიშის შექმნა"}</h1>
         <form action={formAction} className="mt-6 space-y-4">
           {mode === "register" && (<div><label className="label" htmlFor="name">სახელი</label><input id="name" name="name" autoComplete="name" className="input" required /></div>)}

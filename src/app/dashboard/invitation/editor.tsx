@@ -71,7 +71,7 @@ export default function Editor({ w, content: c0, theme: t0, gallery, url, qr }: 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {Object.entries(DESIGNS).map(([k, d]) => (
               <button type="button" key={k} aria-pressed={t.design === k} onClick={() => setT({ ...t, design: k as Theme["design"], accent: d.ink })}
-                className={`rounded-xl border p-1.5 text-sm transition-colors ${t.design === k ? "border-print shadow-[inset_0_0_0_1px_var(--color-print)]" : "border-line hover:border-edge"}`}>
+                className={`rounded-xl border p-1.5 text-sm transition-colors ${t.design === k ? "border-print shadow-[inset_0_0_0_1px_var(--print)]" : "border-line hover:border-edge"}`}>
                 <Paper ink={d.ink} width={16} className="grid h-32 place-items-center rounded-md font-serif text-xl" style={{ background: d.bg, color: d.ink }}><span>{w.partner1[0]} & {w.partner2[0]}</span></Paper>
                 <span className="flex h-8 items-center justify-center">{d.name}</span>
               </button>
@@ -127,7 +127,7 @@ export default function Editor({ w, content: c0, theme: t0, gallery, url, qr }: 
           {gallery.length > 0 && <div className="grid grid-cols-3 gap-2 md:grid-cols-5">
             {gallery.map((p) => (
               <div key={p.id} className="relative"><img src={mediaUrl("gallery", p.file)} alt="" className="aspect-square w-full rounded-lg object-cover" />
-                <button type="button" title="წაშლა" aria-label="ფოტოს წაშლა" onClick={() => start(() => deleteGalleryPhoto(p.id))} className="icon-btn absolute right-1 top-1 bg-white/95 hover:bg-white hover:text-bad"><X size={16} strokeWidth={1.5} /></button></div>
+                <button type="button" title="წაშლა" aria-label="ფოტოს წაშლა" onClick={() => start(() => deleteGalleryPhoto(p.id))} className="icon-btn absolute right-1 top-1 bg-surface/95 hover:bg-white hover:text-bad"><X size={16} strokeWidth={1.5} /></button></div>
             ))}
           </div>}
           <input type="file" accept="image/*" multiple aria-label="ფოტოების ატვირთვა" className="input" onChange={(e) => upload(e.target.files, "gallery")} disabled={uploading} />
@@ -154,7 +154,7 @@ export default function Editor({ w, content: c0, theme: t0, gallery, url, qr }: 
         <section className="card">
           <h2 className="h2">ზოგადი ბმული</h2>
           <div className="mt-3 flex gap-2"><input readOnly aria-label="ზოგადი ბმული" value={url} className="input text-[13px]" /><button type="button" className="btn-ghost w-10 px-0" title="კოპირება" aria-label="ბმულის კოპირება" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}</button></div>
-          <Paper width={20} className="mx-auto mt-4 w-48 rounded-lg bg-white p-1"><img src={qr} alt="მოსაწვევის QR კოდი" className="w-full" /></Paper>
+          <Paper width={20} className="light mx-auto mt-4 w-48 rounded-lg bg-white p-1"><img src={qr} alt="მოსაწვევის QR კოდი" className="w-full" /></Paper>
           <a href={qr} download="invitation-qr.png" className="btn-ghost btn-sm mt-3 w-full"><Download size={16} strokeWidth={1.5} />QR-ის ჩამოტვირთვა</a>
           <p className="mt-3 text-[13px] leading-5 text-faint">პერსონალური ბმულები სტუმრის სახელით და მაგიდით სტუმრების გვერდზეა.</p>
         </section>

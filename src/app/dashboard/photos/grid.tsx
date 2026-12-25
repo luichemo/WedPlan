@@ -12,7 +12,7 @@ export default function Grid({ photos }: { photos: Photo[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
       {photos.map((p) => (
-        <figure key={p.id} className="overflow-hidden rounded-xl border border-line bg-white">
+        <figure key={p.id} className="overflow-hidden rounded-xl border border-line bg-surface">
           {p.mime.startsWith("video") ? <video src={mediaUrl("moments", p.file)} className="aspect-square w-full object-cover" controls preload="metadata" /> : <img src={mediaUrl("moments", p.file)} alt="" className="aspect-square w-full object-cover" loading="lazy" />}
           <figcaption className="flex items-center justify-between gap-1 py-1.5 pl-3 pr-1.5 text-[13px]">
             <span className="min-w-0 truncate leading-5">{p.uploader || "სტუმარი"}{!p.approved && <span className="block text-warn">მოლოდინში</span>}</span>

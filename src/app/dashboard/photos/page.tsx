@@ -67,7 +67,7 @@ function Code({ title, text, src, file, url }: { title: string; text: string; sr
   return (
     <div className="flex min-w-0 flex-col items-start gap-4">
       <h2 className="h2">{title}</h2>
-      <Paper width={20} className="w-48 self-center bg-white px-2 pb-3 pt-1 text-center"><img src={src} alt={title} className="w-full" /><p className="font-serif text-[13px] leading-5 text-print">{text}</p></Paper>
+      <Paper width={20} className="light w-48 self-center bg-white px-2 pb-3 pt-1 text-center"><img src={src} alt={title} className="w-full" /><p className="font-serif text-[13px] leading-5 text-print">{text}</p></Paper>
       <div className="mt-auto w-full"><a href={url} target="_blank" className="block truncate text-[13px] text-faint underline-offset-4 hover:underline">{url.replace(/^https?:\/\//, "")}</a>
         <a href={src} download={file} className="btn-ghost btn-sm mt-3"><Download size={16} strokeWidth={1.5} />ჩამოტვირთვა</a></div>
     </div>

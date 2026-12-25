@@ -17,7 +17,7 @@ export default function Composer({ audiences, groups, linked, weddingDate, venue
   const [rsvp, setRsvp] = useState(true);
   const [link, setLink] = useState(true);
   const preview = text.replaceAll("{name}", "ნინო").replaceAll("{date}", weddingDate || "—").replaceAll("{venue}", venue || "—").replaceAll("{link}", "https://…");
-  const key = "flex h-9 items-center justify-center rounded-lg bg-white text-[13px] text-print shadow-[0_0_0_1px_var(--color-line)]";
+  const key = "flex h-9 items-center justify-center rounded-lg bg-surface text-[13px] text-print shadow-[0_0_0_1px_var(--line)]";
   return (
     <section className="card space-y-4">
       <h2 className="h2">შეტყობინების გაგზავნა</h2>
@@ -41,7 +41,7 @@ export default function Composer({ audiences, groups, linked, weddingDate, venue
         </div>
         <div className="flex flex-col rounded-xl bg-raised p-4 text-sm">
           <p className="mb-3 text-[13px] text-faint">წინასწარი ნახვა</p>
-          <p className="whitespace-pre-wrap break-words rounded-xl rounded-bl bg-white p-3 leading-6 shadow-[0_0_0_1px_var(--color-line)]">{preview}</p>
+          <p className="whitespace-pre-wrap break-words rounded-xl rounded-bl bg-surface p-3 leading-6 shadow-[0_0_0_1px_var(--line)]">{preview}</p>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">{rsvp && <><span className={key}>მოვალ</span><span className={key}>ვერ მოვალ</span><span className={`${key} ${link ? "" : "col-span-2"}`}>ჯერ ვერ ვიცი</span></>}{link && <span className={`${key} ${rsvp ? "" : "col-span-2"}`}>მოსაწვევი</span>}</div>
         </div>
         <div className="space-y-3 md:col-span-2">

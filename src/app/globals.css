@@ -9,49 +9,75 @@
 @theme {
   --font-sans: "FiraGO", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Serif Georgian", "Noto Serif Georgian", Georgia, serif;
-
-  --color-page: #fafafa;
-  --color-raised: #f4f4f5;
-  --color-ink: #171717;
-  --color-soft: #525252;
-  --color-faint: #6b6b6b;
-  --color-line: rgb(23 23 23 / 0.08);
-  --color-edge: rgb(23 23 23 / 0.18);
-  /* The ink of the cloth: main buttons, selection, the table map. */
-  --color-print: #1d3f8f;
-  --color-print-deep: #17336f;
-  --color-good: #2a6b47;
-  --color-warn: #7d5200;
-  --color-bad: #a8322a;
-
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Colours point at the palette below, so a part of the page can switch palette. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  /* The ink of the cloth: main buttons, selection, the table map. */
+  --color-print: var(--print);
+  --color-print-deep: var(--print-deep);
+  --color-on-print: var(--on-print);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  /* The cloth itself stays the same blue by day and by night. */
+  --color-cloth: var(--blue);
+}
+
+/* Light by default. Paper, and the pages guests see, are always light. */
+:root { --blue: #1d3f8f; }
+:root, .light, .paper {
+  color-scheme: light;
+  --page: #fafafa; --surface: #fff; --raised: #f4f4f5;
+  --ink: #171717; --soft: #525252; --faint: #6b6b6b;
+  --line: rgb(23 23 23 / 0.08); --edge: rgb(23 23 23 / 0.18);
+  --print: #1d3f8f; --print-deep: #17336f; --on-print: #fff;
+  --good: #2a6b47; --warn: #7d5200; --bad: #a8322a;
+}
+.light { color: var(--ink); }
+:root.dark:not(:has(.guest)) {
+  color-scheme: dark;
+  --page: #111214; --surface: #18191c; --raised: #232428;
+  --ink: #ececec; --soft: #a8a8a8; --faint: #8c8c8c;
+  --line: rgb(255 255 255 / 0.08); --edge: rgb(255 255 255 / 0.17);
+  --print: #8eaaf2; --print-deep: #abc1f6; --on-print: #0d1730;
+  --good: #6cc495; --warn: #e0b04a; --bad: #f08a80;
+}
+
 @layer base {
-  body { background: var(--color-page); color: var(--color-ink); font-feature-settings: "kern", "liga"; }
+  body { background: var(--page); color: var(--ink); font-feature-settings: "kern", "liga"; }
   button, summary, select, label:has(input) { cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 2px solid var(--color-print); outline-offset: 2px; }
-  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--color-print); flex-shrink: 0; }
+  :focus-visible { outline: 2px solid var(--print); outline-offset: 2px; }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--print); flex-shrink: 0; }
   ::placeholder { color: #8a8a8a; }
   table, input[type="number"], .num { font-variant-numeric: tabular-nums; }
 }
 
 @layer components {
-  .btn { @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-print px-4 text-sm font-medium text-white transition-[background-color,transform] hover:bg-print-deep active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100; }
-  .btn-ghost { @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-edge bg-white px-4 text-sm font-medium text-ink transition-[background-color,transform] hover:bg-raised active:scale-[0.98] disabled:opacity-45; }
+  .btn { @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-print px-4 text-sm font-medium text-on-print transition-[background-color,transform] hover:bg-print-deep active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100; }
+  .btn-ghost { @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-edge bg-surface px-4 text-sm font-medium text-ink transition-[background-color,transform] hover:bg-raised active:scale-[0.98] disabled:opacity-45; }
   .btn-sm { @apply h-8 rounded-lg px-3 text-[13px]; }
   .icon-btn { @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-faint transition-colors hover:bg-raised hover:text-ink; }
   .link { @apply text-print underline decoration-print/30 underline-offset-4 transition-colors hover:decoration-print; }
-  .input { @apply h-10 w-full min-w-0 rounded-[10px] border border-edge bg-white px-3 text-sm transition-colors hover:border-ink/30 focus:border-print focus:outline-2 focus:outline-offset-0 focus:outline-print/20; }
+  .input { @apply h-10 w-full min-w-0 rounded-[10px] border border-edge bg-surface px-3 text-sm transition-colors hover:border-ink/30 focus:border-print focus:outline-2 focus:outline-offset-0 focus:outline-print/20; }
   textarea.input { @apply h-auto py-2.5 leading-6; }
-  select.input { appearance: none; padding-right: 32px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6b6b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.500 6.500 3.500 3.500 3.500-3.500'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  select.input { appearance: none; padding-right: 32px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6b6b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.500 6.500 3.500 3.500 3.500-3.500'/%3E%3C/svg%3E") no-repeat right 10px center; }
   input[type="file"].input { @apply h-auto py-1.5 pl-1.5 text-soft file:mr-3 file:h-7 file:rounded-md file:border-0 file:bg-raised file:px-3 file:text-[13px] file:font-medium file:text-ink; }
   .label { @apply mb-1.5 block text-[13px] text-soft; }
   .check { @apply flex items-center gap-2.5 text-sm; }
-  .card { @apply rounded-2xl border border-line bg-white p-5; }
+  .card { @apply rounded-2xl border border-line bg-surface p-5; }
   .h1 { @apply text-2xl font-medium leading-8; }
   .h2 { @apply text-base font-medium leading-6; }
   .note { @apply rounded-[10px] bg-raised px-4 py-3 text-[13px] leading-5 text-soft; }
@@ -61,11 +87,11 @@
 
 /* Printed cloth */
 .print { fill: currentColor; }
-.print .pc, .pc { fill: var(--cut, var(--color-print)); }
-.print .ps, .ps { fill: none; stroke: var(--cut, var(--color-print)); stroke-linecap: round; stroke-linejoin: round; }
+.print .pc, .pc { fill: var(--cut, var(--print)); }
+.print .ps, .ps { fill: none; stroke: var(--cut, var(--print)); stroke-linecap: round; stroke-linejoin: round; }
 .print .pw, .pw { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .cloth {
-  --cut: var(--cloth, var(--color-print));
+  --cut: var(--cloth, var(--blue));
   position: relative; isolation: isolate; overflow: hidden; color: #f4f6fb; background-color: var(--cut);
   background-image:
     linear-gradient(90deg, transparent calc(38% - 20px), rgb(0 0 0 / 0.06) calc(38% - 1px), rgb(255 255 255 / 0.07) 38%, transparent calc(38% + 20px)),
@@ -73,15 +99,15 @@
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(rgb(0 0 0 / 0.045) 0 1px, transparent 1px 3px);
 }
-.paper { background: #fff; color: #171717; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 18px 40px -12px rgb(0 0 0 / 0.45); }
+.paper { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 18px 40px -12px rgb(0 0 0 / 0.45); }
 
 /* Tables from above */
-.tabletop { --cut: var(--color-print); color: #f4f6fb; overflow: visible; }
-.tabletop .top { fill: var(--color-print); }
-.seat { fill: transparent; stroke-width: 1.5; stroke: rgb(23 23 23 / 0.2); transition: fill 400ms var(--ease-soft), stroke 400ms var(--ease-soft); }
-.seat-yes { fill: var(--color-print); stroke: var(--color-print); }
-.seat-wait { fill: #fff; stroke: var(--color-print); }
-.seat-over { fill: #fff; stroke: var(--color-bad); }
+.tabletop { --cut: var(--blue); color: #f4f6fb; overflow: visible; }
+.tabletop .top { fill: var(--blue); }
+.seat { fill: transparent; stroke-width: 1.5; stroke: var(--edge); transition: fill 400ms var(--ease-soft), stroke 400ms var(--ease-soft); }
+.seat-yes { fill: var(--print); stroke: var(--print); }
+.seat-wait { fill: var(--surface); stroke: var(--print); }
+.seat-over { fill: var(--surface); stroke: var(--bad); }
 
 .rise { animation: rise 420ms var(--ease-soft) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
