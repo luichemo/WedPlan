@@ -1,0 +1,15 @@
+project_id = "wedplan"
+
+# ადგილობრივი გაშვებისთვის (supabase start). ჰოსტზე იგივე პარამეტრი დაფიდან ირთვება — იხ. README.
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+# ტოკენს თითო ფუნქცია თვითონ ამოწმებს (requireMember / webhook-ის საიდუმლო),
+# რადგან პლატფორმის ჩაშენებული შემოწმება ახალ sb_publishable_ გასაღებებს არ ცნობს.
+[functions.telegram]
+verify_jwt = false
+[functions.telegram-webhook]
+verify_jwt = false
+[functions.assistant]
+verify_jwt = false
